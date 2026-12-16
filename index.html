@@ -1,0 +1,2875 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#2a1a08;
+    --cream:#FFF6E3;
+    --paper:#FFE9B8;
+    --orange:#E8A33D;
+    --orange-d:#B9791F;
+    --green:#1E9E50;
+    --green-d:#145c34;
+    --red:#C0392B;
+    --red-d:#7e231a;
+    --blue:#2B7CB9;
+  }
+  html,body{height:100%;}
+  body{margin:0;padding:0;overflow:hidden;background:#1d1206;color:var(--ink);
+    font-family:'Press Start 2P','Courier New',monospace;}
+  #wrapEl{position:fixed;inset:0;width:100vw;height:100dvh;overflow:hidden;background:#F7D9A0;}
+  #gameCtn{position:absolute;inset:0;}
+  canvas{width:100%;height:100%;display:block;touch-action:none;background:#FFF2D9;image-rendering:pixelated;}
+  /* CRT scanlines + vignette */
+  #crtEl{position:absolute;inset:0;pointer-events:none;z-index:4;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.055) 0 1px,transparent 1px 3px);
+    mix-blend-mode:multiply;}
+  #crtEl::after{content:"";position:absolute;inset:0;
+    background:radial-gradient(ellipse at center,transparent 62%,rgba(20,10,0,.28) 100%);}
+  .px{font-family:'Press Start 2P','Courier New',monospace;}
+  /* ---------- HUD ---------- */
+  #topBar{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;gap:8px;
+    align-items:stretch;justify-content:space-between;padding:10px 10px 0 10px;pointer-events:none;box-sizing:border-box;}
+  #topLeft,#topRight{display:flex;gap:8px;align-items:stretch;}
+  .hudBox{background:var(--ink);color:#fff;border:3px solid #000;border-radius:0;
+    box-shadow:0 4px 0 rgba(0,0,0,.45);padding:7px 9px;min-width:86px;text-align:center;pointer-events:auto;}
+  .hudBox .lbl{font-size:8px;letter-spacing:1px;color:#FFD97A;margin-bottom:5px;}
+  .hudBox .val{font-size:15px;line-height:1;}
+  #viesEl{letter-spacing:3px;font-size:14px;}
+  #viesEl .pip{color:#ff6b6b;text-shadow:2px 2px 0 #000;}
+  #viesEl .pip.perdue{color:#4a3a2a;text-shadow:none;}
+  #biomeEl{font-size:8px;background:#000;color:#7CFFB2;border:3px solid #000;padding:7px 9px;
+    box-shadow:0 4px 0 rgba(0,0,0,.45);display:flex;align-items:center;max-width:34vw;overflow:hidden;
+    white-space:nowrap;text-overflow:ellipsis;pointer-events:auto;}
+  .iconBtn{pointer-events:auto;font-family:inherit;font-size:13px;font-weight:400;cursor:pointer;
+    background:var(--cream);color:var(--ink);border:3px solid #000;border-radius:0;
+    box-shadow:0 4px 0 #000;padding:7px 9px;line-height:1;}
+  .iconBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #000;}
+  /* ---------- Quiz banner ---------- */
+  #quizBannerEl{display:none;position:absolute;top:64px;left:50%;transform:translateX(-50%);
+    width:min(94vw,540px);z-index:6;pointer-events:none;box-sizing:border-box;
+    background:var(--ink);border:4px solid #000;box-shadow:0 6px 0 rgba(0,0,0,.45);padding:8px;
+    animation:quizIn .18s steps(3) ;}
+  @keyframes quizIn{from{transform:translateX(-50%) translateY(-8px);}to{transform:translateX(-50%) translateY(0);}}
+  #quizQEl{font-size:13px;line-height:1.65;background:#fff;border:3px solid #000;padding:10px;margin-bottom:6px;}
+  #quizChoicesEl{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .choiceHaut,.choiceBas{font-size:11px;line-height:1.6;padding:10px 8px;border:3px solid #000;color:#fff;}
+  .choiceHaut{background:var(--green);}
+  .choiceBas{background:var(--red);}
+  .choiceHaut b,.choiceBas b{display:block;font-size:13px;margin-bottom:5px;}
+  /* ---------- Toast ---------- */
+  #toastEl{position:absolute;left:50%;bottom:calc(13% + 64px);transform:translateX(-50%);
+    z-index:6;pointer-events:none;max-width:min(92vw,560px);text-align:center;
+    font-size:10px;line-height:1.7;background:var(--ink);color:#fff;border:3px solid #000;
+    box-shadow:0 4px 0 rgba(0,0,0,.5);padding:9px 12px;box-sizing:border-box;}
+  /* ---------- Pixel panels & buttons ---------- */
+  .panel{background:var(--paper);border:4px solid #000;box-shadow:0 8px 0 #000,inset 0 0 0 4px var(--cream);
+    padding:18px 16px;box-sizing:border-box;}
+  .btn{font-family:inherit;cursor:pointer;border:4px solid #000;border-radius:0;color:var(--ink);
+    background:var(--orange);box-shadow:0 6px 0 #000,inset -4px -4px 0 rgba(0,0,0,.22),inset 4px 4px 0 rgba(255,255,255,.4);
+    padding:13px 18px;font-size:12px;letter-spacing:1px;text-transform:uppercase;}
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #000,inset -4px -4px 0 rgba(0,0,0,.22),inset 4px 4px 0 rgba(255,255,255,.4);}
+  .btn.green{background:var(--green);color:#fff;text-shadow:2px 2px 0 #000;}
+  .btn.red{background:var(--red);color:#fff;text-shadow:2px 2px 0 #000;}
+  .btn.brown{background:#8B5A2B;color:#fff;text-shadow:2px 2px 0 #000;}
+  .btn.blue{background:var(--blue);color:#fff;text-shadow:2px 2px 0 #000;}
+  .btn.ghost{background:var(--cream);}
+  .btn:disabled{filter:grayscale(1);opacity:.6;cursor:default;}
+  .btn.small{font-size:9px;padding:9px 10px;box-shadow:0 4px 0 #000,inset -3px -3px 0 rgba(0,0,0,.22),inset 3px 3px 0 rgba(255,255,255,.4);}
+  .btn.small:active{transform:translateY(3px);box-shadow:0 1px 0 #000;}
+  .blink{animation:blink 1s steps(2) infinite;}
+  @keyframes blink{50%{opacity:0;}}
+  .float{animation:floaty 2.2s steps(6) infinite;}
+  @keyframes floaty{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}
+  /* ---------- Menu ---------- */
+  #menuEl,#skinEl,#finWrap,#pauseWrap{position:absolute;inset:0;z-index:10;display:flex;align-items:center;
+    justify-content:center;padding:14px;box-sizing:border-box;background:rgba(29,18,6,.34);}
+  #menuCard{width:min(94vw,470px);text-align:center;max-height:94dvh;overflow-y:auto;}
+  #menuTitre{font-size:clamp(22px,7vw,34px);line-height:1.25;margin:0 0 4px 0;color:var(--ink);
+    text-shadow:3px 3px 0 var(--orange),6px 6px 0 #000;}
+  #menuBestRow{display:flex;gap:8px;justify-content:center;margin-bottom:12px;flex-wrap:wrap;}
+  .statChip{background:var(--ink);color:#fff;font-size:9px;padding:8px 10px;border:3px solid #000;box-shadow:0 4px 0 rgba(0,0,0,.4);}
+  .statChip em{font-style:normal;color:#FFD97A;}
+  #skinPreviewBox{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 6px 0;}
+  #menuSkinFrame{background:#fff;border:4px solid #000;box-shadow:inset 0 0 0 4px #e8d9b0;width:132px;height:104px;
+    display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+  #menuSkinFrame.locked img{filter:grayscale(1);opacity:.45;}
+  #menuSkinImg{width:108px;height:78px;object-fit:contain;image-rendering:pixelated;}
+  #lockEl{position:absolute;inset:auto 0 0 0;background:rgba(0,0,0,.75);color:#fff;font-size:8px;padding:4px;display:none;}
+  #menuSkinFrame.locked #lockEl{display:block;}
+  .arrowBtn{font-size:16px;padding:10px 12px;}
+  #menuSkinNom{font-size:10px;line-height:1.6;min-height:32px;}
+  #menuNextRow{font-size:8px;line-height:1.8;background:#fff;border:3px solid #000;padding:8px;margin:8px 0;}
+  #unlockBar{height:10px;background:#d9c48f;border:2px solid #000;margin-top:6px;position:relative;overflow:hidden;}
+  #unlockFill{position:absolute;inset:0;width:0%;background:var(--green);}
+  #menuBtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px;}
+  #menuBtns .btn{font-size:13px;min-width:150px;}
+  #jouerBtn{animation:pulseBtn 1.2s steps(2) infinite;}
+  @keyframes pulseBtn{50%{filter:brightness(1.12);}}
+  #menuAide{font-size:8px;line-height:1.9;margin-top:12px;background:var(--ink);color:#FFE9B8;padding:9px;border:3px solid #000;}
+  #menuAide b{color:#7CFFB2;}
+  /* ---------- Recette + unlock ---------- */
+  #menuRecetteTxt{font-size:8px;line-height:1.9;margin-top:6px;background:var(--ink);color:#FFE9B8;border:3px solid #000;padding:8px;}
+  #menuRecetteTxt b{color:#7CFFB2;}
+  #menuRecetteTxt.prete{background:#0E6B32;color:#fff;animation:blink 1s steps(2) infinite;}
+  #recetteHud{display:none;position:absolute;top:112px;left:10px;z-index:6;pointer-events:none;font-size:8px;line-height:1.8;background:var(--ink);color:#fff;border:3px solid #000;box-shadow:0 4px 0 rgba(0,0,0,.5);padding:8px 10px;max-width:62vw;}
+  #recetteHud b{color:#FFD97A;}
+  #recetteHud .ok{color:#7CFFB2;}
+  .skinCardX.apreparer{outline:4px solid var(--orange);outline-offset:-4px;}
+  .recetteLine{font-size:8px;line-height:1.7;margin-bottom:6px;color:#0E6B32;}
+  .skinCardX.verrouille .recetteLine{color:#7a4a12;}
+  #unlockWrap{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;background:rgba(20,10,0,.55);}
+  #unlockCard{width:min(94vw,400px);text-align:center;animation:unlockPop .45s steps(5);}
+  @keyframes unlockPop{0%{transform:scale(.3) rotate(-6deg);}60%{transform:scale(1.12) rotate(2deg);}100%{transform:scale(1) rotate(0);}}
+  #unlockTitre{font-size:18px;margin:0 0 6px 0;color:var(--ink);text-shadow:2px 2px 0 var(--green),4px 4px 0 #000;}
+  #unlockImg{width:216px;height:156px;object-fit:contain;image-rendering:pixelated;background:#FFF2D9;border:4px solid #000;margin:8px auto;animation:floaty 2.2s steps(6) infinite;}
+  #unlockStars{font-size:20px;letter-spacing:6px;animation:blink .6s steps(2) infinite;}
+  #saveWrap{position:absolute;inset:0;z-index:22;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;background:rgba(20,10,0,.55);}
+  #saveCard{width:min(94vw,440px);text-align:center;max-height:94dvh;overflow-y:auto;}
+  #saveTitre{font-size:15px;margin:0 0 8px 0;text-shadow:2px 2px 0 var(--blue),4px 4px 0 #000;}
+  #saveInfo{font-size:8px;line-height:1.9;background:var(--ink);color:#FFE9B8;border:3px solid #000;padding:8px;margin-bottom:8px;}
+  #saveCodeEl{width:100%;box-sizing:border-box;font-family:monospace;font-size:11px;line-height:1.5;background:#1d1206;color:#7CFFB2;border:3px solid #000;padding:8px;word-break:break-all;resize:vertical;margin-bottom:8px;}
+  #saveFiche{font-size:8px;line-height:1.9;background:#fff;border:3px solid #000;padding:8px;margin-bottom:8px;display:none;}
+  #saveFiche.ok{background:#d8f5e3;} #saveFiche.ko{background:#f8d8d8;}
+  /* ---------- Skins ---------- */
+  #skinCard{width:min(96vw,560px);max-height:94dvh;display:flex;flex-direction:column;}
+  #skinTitre{font-size:15px;margin:0 0 8px 0;text-shadow:2px 2px 0 var(--orange),4px 4px 0 #000;}
+  #skinGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;
+    overflow-y:auto;padding:4px;max-height:52dvh;}
+  .skinCardX{background:#fff;border:4px solid #000;box-shadow:0 5px 0 #000;padding:8px;text-align:center;position:relative;}
+  .skinCardX img{width:100%;height:64px;object-fit:contain;image-rendering:pixelated;background:#FFF2D9;border:3px solid #000;margin-bottom:6px;}
+  .skinCardX.verrouille img{filter:grayscale(1);opacity:.55;background:#e3d0a0;}
+  .skinCardX.equipe{outline:4px solid var(--green);outline-offset:-4px;}
+  .skinNomX{font-size:8px;line-height:1.6;min-height:26px;margin-bottom:6px;}
+  .skinPts{font-size:8px;margin-bottom:6px;color:#7a4a12;}
+  .progMini{height:8px;background:#e8d9b0;border:2px solid #000;margin-bottom:6px;position:relative;overflow:hidden;}
+  .progMini i{position:absolute;inset:0;background:var(--green);display:block;}
+  .starEl{position:absolute;top:-4px;right:-4px;background:var(--green);color:#fff;font-size:9px;
+    border:3px solid #000;padding:3px 6px;}
+  /* ---------- Game over / pause ---------- */
+  #finCard{width:min(94vw,420px);text-align:center;}
+  #finTitre{font-size:24px;margin:0 0 8px 0;text-shadow:3px 3px 0 var(--red),5px 5px 0 #000;}
+  #medalEl{font-size:30px;margin:6px 0;}
+  #medalTxt{font-size:9px;margin-bottom:8px;}
+  #finScores{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;}
+  .finCell{background:var(--ink);color:#fff;border:3px solid #000;padding:10px 6px;}
+  .finCell .l{font-size:8px;color:#FFD97A;margin-bottom:6px;}
+  .finCell .v{font-size:16px;}
+  #recordBadge{display:none;font-size:10px;background:var(--green);color:#fff;border:3px solid #000;
+    padding:8px;margin:8px 0;}
+  #recordBadge.on{display:block;animation:blink .7s steps(2) infinite;}
+  #finRaison{font-size:8px;line-height:1.8;background:#fff;border:3px solid #000;padding:8px;margin-bottom:10px;}
+  #finBtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+  #pauseCard{width:min(92vw,360px);text-align:center;}
+  #pauseCard h2{font-size:18px;margin:0 0 12px 0;}
+  kbd{background:#000;color:#7CFFB2;padding:2px 6px;border:2px solid #444;font-family:inherit;font-size:8px;}
+  @media (max-width:520px){
+    .hudBox{min-width:70px;padding:6px 7px;} .hudBox .val{font-size:13px;}
+    #biomeEl{display:none;} #quizChoicesEl{grid-template-columns:1fr;}
+    #menuBtns .btn{min-width:130px;font-size:11px;}
+  }
+</style>
+
+<div id="wrapEl">
+  <div id="gameCtn"><canvas id="jeuCanvas"></canvas></div>
+  <div id="crtEl"></div>
+
+  <div id="topBar" style="display:none">
+    <div id="topLeft">
+      <div class="hudBox"><div class="lbl">SCORE</div><div class="val" id="scoreEl">0</div></div>
+      <div class="hudBox"><div class="lbl">RECORD</div><div class="val">🏆 <span id="bestEl">0</span></div></div>
+      <div class="hudBox"><div class="lbl">VIES</div><div class="val" id="viesEl"></div></div>
+      <div id="biomeEl">◆ FOURNIL</div>
+    </div>
+    <div id="topRight">
+      <button id="pauseBtn" class="iconBtn" title="Pause (P)">⏸</button>
+      <button id="soundBtn" class="iconBtn" title="Son (M)">🔊</button>
+      <button id="fsBtn" class="iconBtn" title="Plein écran (F)">⛶</button>
+    </div>
+  </div>
+
+  <div id="recetteHud" class="px"></div>
+
+  <div id="quizBannerEl">
+    <div id="quizQEl"></div>
+    <div id="quizChoicesEl">
+      <div class="choiceHaut"><b>▲ A · EN HAUT</b><span id="quizHautEl"></span></div>
+      <div class="choiceBas"><b>▼ B · EN BAS</b><span id="quizBasEl"></span></div>
+    </div>
+  </div>
+
+  <div id="toastEl">CLIQUE / ESPACE / TACTILE POUR VOLER !</div>
+
+  <div id="finWrap" hidden>
+    <div id="finCard" class="panel">
+      <h2 id="finTitre" class="px">PARTIE TERMINÉE</h2>
+      <div id="medalEl">★</div>
+      <div id="medalTxt" class="px">MIE DE PAIN</div>
+      <div id="recordBadge" class="px">★ NOUVEAU RECORD ★</div>
+      <div id="finScores">
+        <div class="finCell"><div class="l">SCORE</div><div class="v" id="finScoreEl">0</div></div>
+        <div class="finCell"><div class="l">RECORD</div><div class="v" id="finBestEl">0</div></div>
+      </div>
+      <div id="finRaison" class="px"></div>
+      <div id="finBtns">
+        <button id="rejouerBtn" class="btn green">↻ REJOUER</button>
+        <button id="menuBtn" class="btn ghost">MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pauseWrap" hidden>
+    <div id="pauseCard" class="panel">
+      <h2 class="px">⏸ PAUSE</h2>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button id="reprendreBtn" class="btn green">▶ REPRENDRE</button>
+        <button id="pauseMenuBtn" class="btn ghost">MENU</button>
+      </div>
+      <p class="px" style="font-size:8px;line-height:2;margin:12px 0 0 0"><kbd>P</kbd> REPRENDRE · <kbd>M</kbd> SON · <kbd>F</kbd> PLEIN ÉCRAN</p>
+    </div>
+  </div>
+
+  <div id="menuEl">
+    <div id="menuCard" class="panel">
+      <h1 id="menuTitre" class="px">FLAPPY<br>BAGUETTE</h1>
+      <div id="menuBestRow">
+        <div class="statChip px">🏆 RECORD <em id="menuBestEl">0</em></div>
+        <div class="statChip px">★ PAINS <em id="menuUnlockEl">1/32</em></div>
+      </div>
+      <div id="skinPreviewBox">
+        <button id="prevSkinBtn" class="btn small brown arrowBtn" title="Pain précédent">◀</button>
+        <div id="menuSkinFrame"><img id="menuSkinImg" alt="Pain équipé"><div id="lockEl">🔒</div></div>
+        <button id="nextSkinBtn" class="btn small brown arrowBtn" title="Pain suivant">▶</button>
+      </div>
+      <div id="menuSkinNom" class="px">LA BAGUETTE STANDARD</div>
+      <div id="menuNextRow" class="px">
+        <span id="menuNextTxt">PROCHAIN : —</span>
+        <div id="unlockBar"><div id="unlockFill"></div></div>
+        <div id="menuRecetteTxt">—</div>
+      </div>
+      <div id="menuBtns">
+        <button id="jouerBtn" class="btn green">▶ JOUER</button>
+        <button id="skinsBtn" class="btn brown">★ SKINS</button>
+      </div>
+      <div id="saveRow" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px">
+        <button id="sauverBtn" class="btn small brown">💾 SAUVER</button>
+        <button id="chargerBtn" class="btn small blue">📂 CHARGER</button>
+      </div>
+      <div id="menuAide" class="px">ESPACE / CLIC = VOLER<br>QUIZ : <b>▲ HAUT = A</b> · <b>▼ BAS = B</b><br><kbd>P</kbd> PAUSE · <kbd>M</kbd> SON · <kbd>F</kbd> PLEIN ÉCRAN</div>
+    </div>
+  </div>
+
+  <div id="skinEl" hidden>
+    <div id="skinCard" class="panel">
+      <h2 id="skinTitre" class="px">★ CHOISIS TON PAIN ★</h2>
+      <div class="statChip px" style="align-self:center;margin-bottom:10px">🏆 RECORD <em id="skinBestEl">0</em> PTS</div>
+      <div id="skinGrid"></div>
+      <div style="display:flex;justify-content:center;margin-top:12px">
+        <button id="skinRetourBtn" class="btn">◀ RETOUR</button>
+      </div>
+    </div>
+  </div>
+  <div id="unlockWrap" hidden>
+    <div id="unlockCard" class="panel">
+      <div id="unlockStars" class="px">★ ★ ★</div>
+      <h2 id="unlockTitre" class="px">PAIN DÉBLOQUÉ !</h2>
+      <img id="unlockImg" alt="Pain débloqué">
+      <div id="unlockNom" class="px" style="font-size:10px;line-height:1.7"></div>
+      <div class="px" style="font-size:8px;line-height:1.8;margin:8px 0">RECETTE TERMINÉE, IL EST À TOI !</div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button id="unlockEquiperBtn" class="btn green">★ ÉQUIPER</button>
+        <button id="unlockSuiteBtn" class="btn">CONTINUER</button>
+      </div>
+    </div>
+  </div>
+  <div id="saveWrap" hidden>
+    <div id="saveCard" class="panel">
+      <h2 id="saveTitre" class="px">💾 SAUVEGARDE</h2>
+      <div id="saveInfo" class="px">CODE UNIQUE ET ILLISIBLE, RIEN QU'À TOI.<br>TÉLÉCHARGE TON FICHIER OU COPIE TON CODE.<br>POUR SORTIR : BOUTON FERMER, TOUCHE ÉCHAP OU CLIC SUR LE FOND.</div>
+      <textarea id="saveCodeEl" rows="4" spellcheck="false" placeholder="COLLE TON CODE ICI POUR CHARGER…"></textarea>
+      <div id="saveFiche" class="px"></div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button id="saveDlBtn" class="btn small brown">⤓ FICHIER</button>
+        <button id="saveCopyBtn" class="btn small blue">⧉ COPIER</button>
+        <button id="saveFileBtn" class="btn small">📄 FICHIER…</button>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px">
+        <button id="saveLoadBtn" class="btn small green">📂 VÉRIFIER CE CODE</button>
+        <button id="saveOkBtn" class="btn small green" hidden>✓ C'EST À MOI, CHARGER !</button>
+        <button id="saveFermerBtn" class="btn small ghost">FERMER</button>
+      </div>
+      <input type="file" id="saveFileEl" accept=".txt,.fbq,.sav,text/plain" hidden>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+  const canvas = document.getElementById("jeuCanvas");
+  const ctx = canvas.getContext("2d");
+  let W = 440, H = 600, FLOOR_H = 78, K = 1;
+  let GRAV = 0.45, FLAP = -8.2, VITESSE_BASE = 2.3;
+
+  const $ = (id) => document.getElementById(id);
+  const scoreEl = $("scoreEl"), bestEl = $("bestEl"), biomeEl = $("biomeEl");
+  const toastEl = $("toastEl"), topBar = $("topBar");
+  const menuEl = $("menuEl"), skinEl = $("skinEl");
+  const menuBestEl = $("menuBestEl"), menuUnlockEl = $("menuUnlockEl");
+  const menuSkinImg = $("menuSkinImg"), menuSkinFrame = $("menuSkinFrame");
+  const menuSkinNom = $("menuSkinNom"), menuNextTxt = $("menuNextTxt"), unlockFill = $("unlockFill");
+  const skinBestEl = $("skinBestEl"), skinGrid = $("skinGrid");
+  const finWrap = $("finWrap"), finScoreEl = $("finScoreEl"), finBestEl = $("finBestEl");
+  const finRaison = $("finRaison"), medalEl = $("medalEl"), medalTxt = $("medalTxt"), recordBadge = $("recordBadge");
+  const pauseWrap = $("pauseWrap");
+  const quizBannerEl = $("quizBannerEl"), quizQEl = $("quizQEl");
+  const quizHautEl = $("quizHautEl"), quizBasEl = $("quizBasEl");
+
+  // ---------- Quiz ----------
+  function getQuiz() {
+    try {
+      if (typeof window !== "undefined" && Array.isArray(window.FB_QUIZ) && window.FB_QUIZ.length) return window.FB_QUIZ;
+      const q = (typeof root !== "undefined") ? root.quizData : null;
+      if (typeof q === "function") { const r = q(); if (Array.isArray(r) && r.length) return r; }
+      if (Array.isArray(q) && q.length && Array.isArray(q[0])) return q;
+      if (q && Array.isArray(q.selectAll)) return q.selectAll.map(n => n.evaluateItem);
+    } catch (e) {}
+    return [
+      ["La baguette est faite avec quelle farine ?", ["Farine de blé", "Farine de riz"], 0],
+      ["On cuit le pain dans un four très chaud ?", ["VRAI", "FAUX"], 0],
+      ["La levure fait lever le pain ?", ["VRAI", "FAUX"], 0],
+      ["Quel ingrédient raffermit le gluten ?", ["Le sel", "Le sucre"], 0],
+      ["Température idéale fin de pétrissage ?", ["24-26 °C", "35 °C"], 0],
+    ];
+  }
+  let QUIZ = getQuiz();
+  let quizStats = { haut: 0, bas: 0 };
+  function nextQuiz() {
+    const i = Math.floor(Math.random() * QUIZ.length);
+    const qq = QUIZ[i];
+    const q = qq[0], choix = qq[1], bon = qq[2];
+    let r;
+    if (Math.random() < 0.5) r = [q, [choix[1], choix[0]], 1 - bon];
+    else r = [q, choix.slice(), bon];
+    if (r[2] === 0) quizStats.haut++; else quizStats.bas++;
+    return r;
+  }
+
+  // ---------- Son 8-bit (WebAudio, sans asset) ----------
+  // Chrome interdit de démarrer un AudioContext avant un geste de l'utilisateur :
+  // on ne le crée donc qu'au premier pointerdown/keydown (sinon warning répété).
+  let audioCtx = null, muted = false, audioPret = false;
+  try { muted = localStorage.getItem("fb_mute") === "1"; } catch (e) {}
+  function ac() {
+    if (!audioPret) return null; // pas encore de geste : silence, aucun warning
+    if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+  function deverrouillerAudio() {
+    audioPret = true;
+    if (audioCtx && audioCtx.state === "suspended") { try { audioCtx.resume(); } catch (e) {} }
+    else ac();
+  }
+  window.addEventListener("pointerdown", deverrouillerAudio, { capture: true });
+  window.addEventListener("keydown", deverrouillerAudio, { capture: true });
+  window.addEventListener("touchstart", deverrouillerAudio, { capture: true, passive: true });
+  window.addEventListener("mousedown", deverrouillerAudio, { capture: true });
+  function beep(f0, f1, dur, type, vol) {
+    if (muted) return;
+    const a = ac(); if (!a) return;
+    try {
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = type || "square";
+      o.frequency.setValueAtTime(f0, a.currentTime);
+      if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), a.currentTime + dur);
+      g.gain.setValueAtTime(vol || 0.08, a.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur);
+      o.connect(g); g.connect(a.destination);
+      o.start(); o.stop(a.currentTime + dur + 0.02);
+    } catch (e) {}
+  }
+  const SFX = {
+    click() { beep(660, 660, 0.06, "square", 0.06); },
+    flap() { beep(320, 640, 0.09, "square", 0.07); },
+    score() { beep(660, 660, 0.07, "square", 0.07); setTimeout(() => beep(990, 990, 0.1, "square", 0.07), 70); },
+    good() { beep(523, 523, 0.08, "square", 0.08); setTimeout(() => beep(659, 659, 0.08, "square", 0.08), 80); setTimeout(() => beep(784, 784, 0.14, "square", 0.08), 160); },
+    hit() { beep(220, 40, 0.35, "sawtooth", 0.1); },
+    unlock() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, f, 0.12, "square", 0.08), i * 90)); },
+    select() { beep(740, 990, 0.06, "square", 0.05); },
+    nope() { beep(220, 110, 0.22, "sawtooth", 0.09); setTimeout(() => beep(160, 90, 0.25, "sawtooth", 0.09), 120); },
+    biome() { [392, 523, 659].forEach((f, i) => setTimeout(() => beep(f, f, 0.1, "triangle", 0.07), i * 80)); },
+    ramasse() { beep(880, 1320, 0.08, "square", 0.07); setTimeout(() => beep(1320, 1760, 0.07, "square", 0.05), 60); },
+    over() { [400, 300, 200, 140].forEach((f, i) => setTimeout(() => beep(f, f * 0.9, 0.14, "triangle", 0.09), i * 110)); },
+    atterri() {
+      if (muted) return;
+      const a = ac(); if (!a) return;
+      try {
+        const dur = 0.28, buf = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < ch.length; i++) { const k = i / ch.length; ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 2.5); }
+        const src = a.createBufferSource(); src.buffer = buf;
+        const f = a.createBiquadFilter(); f.type = "lowpass";
+        f.frequency.setValueAtTime(420, a.currentTime);
+        f.frequency.exponentialRampToValueAtTime(110, a.currentTime + dur);
+        const g = a.createGain();
+        g.gain.setValueAtTime(0.16, a.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + dur);
+        src.connect(f); f.connect(g); g.connect(a.destination); src.start();
+        const o = a.createOscillator(), g2 = a.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(120, a.currentTime);
+        o.frequency.exponentialRampToValueAtTime(55, a.currentTime + 0.22);
+        g2.gain.setValueAtTime(0.10, a.currentTime);
+        g2.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.24);
+        o.connect(g2); g2.connect(a.destination); o.start(); o.stop(a.currentTime + 0.26);
+      } catch (e) {}
+    },
+    explosion() {
+      if (muted) return;
+      const a = ac(); if (!a) return;
+      try {
+        // boom : bruit brun filtré + sub sine qui descend
+        const dur = 0.9, buf = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < ch.length; i++) { const t = i / ch.length; ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 2.2); }
+        const src = a.createBufferSource(); src.buffer = buf;
+        const f = a.createBiquadFilter(); f.type = "lowpass";
+        f.frequency.setValueAtTime(900, a.currentTime);
+        f.frequency.exponentialRampToValueAtTime(90, a.currentTime + dur);
+        const g = a.createGain();
+        g.gain.setValueAtTime(0.5, a.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + dur);
+        src.connect(f); f.connect(g); g.connect(a.destination); src.start();
+        const o = a.createOscillator(), g2 = a.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(160, a.currentTime);
+        o.frequency.exponentialRampToValueAtTime(32, a.currentTime + 0.7);
+        g2.gain.setValueAtTime(0.28, a.currentTime);
+        g2.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.75);
+        o.connect(g2); g2.connect(a.destination); o.start(); o.stop(a.currentTime + 0.8);
+        // grésillement de braise
+        for (let k = 0; k < 7; k++) setTimeout(() => beep(1800 + Math.random() * 2500, 900, 0.05, "square", 0.025), 120 + k * 90 + Math.random() * 60);
+      } catch (e) {}
+    },
+  };
+  const MUS = { step: 0 };
+  const MUS_LEAD = [523, 587, 659, 784, 880, 784, 659, 587, 523, 587, 659, 587, 440, 523, 440, 392, 523, 587, 659, 784, 880, 1046, 880, 784, 659, 784, 880, 784, 659, 587, 523, 440];
+  const MUS_BASS = [131, 131, 175, 175, 196, 196, 175, 175, 131, 131, 175, 175, 110, 110, 123, 123];
+  function musiqueTick() {
+    if (muted) return;
+    const a = ac(); if (!a) return;
+    try {
+      const s = MUS.step;
+      if (s % 2 === 0) {
+        const f = MUS_LEAD[(s / 2) % MUS_LEAD.length];
+        const o = a.createOscillator(), g = a.createGain();
+        o.type = "triangle"; o.frequency.setValueAtTime(f, a.currentTime);
+        g.gain.setValueAtTime(0.026, a.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.22);
+        o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.24);
+      }
+      if (s % 8 === 0) {
+        const f = MUS_BASS[(s / 8) % MUS_BASS.length];
+        const o = a.createOscillator(), g = a.createGain();
+        o.type = "square"; o.frequency.setValueAtTime(f, a.currentTime);
+        g.gain.setValueAtTime(0.018, a.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.3);
+        o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.32);
+      }
+      MUS.step++;
+    } catch (e) {}
+  }
+  function majSoundBtn() { $("soundBtn").textContent = muted ? "🔇" : "🔊"; }
+  majSoundBtn();
+
+  // ---------- État ----------
+  const bird = { x: 120, y: 240, v: 0, r: 14 };
+  let pipes = [];
+  let frame = 0, score = 0, best = 0;
+  let etat = "menu"; // menu | skins | jeu | pause | mort
+  let etatAvantPause = "jeu";
+  let vitesse = 2.3, mortRaison = "", bonneReponseFlash = 0, mauvaisFlash = 0;
+  let vies = 3, iframes = 0, mortChute = false, mortAngle = 0, mortPanelTimer = 0, recordBattut = false;
+  let solX = 0, mortTimer = 0, tuyauxDepuisQuiz = 0, shakeT = 0;
+  let toastTimer = 0;
+  try { best = parseInt(localStorage.getItem("flappyBaguetteBest") || "0", 10) || 0; } catch (e) {}
+  bestEl.textContent = best;
+
+  function showToast(txt, ms) {
+    toastEl.textContent = txt;
+    toastEl.style.display = "block";
+    toastTimer = ms ? Math.round(ms / 16.7) : 150;
+  }
+  function hideToast() { toastEl.style.display = "none"; toastTimer = 0; }
+
+  function resize() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(200, window.innerWidth), h = Math.max(200, window.innerHeight);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    W = w; H = h;
+    K = H / 600;
+    FLOOR_H = Math.round(H * 0.13);
+    const KS = Math.max(0.8, K);
+    GRAV = 0.32 * KS; FLAP = -7.2 * KS; VITESSE_BASE = 1.9 * KS;
+    if (etat !== "jeu") vitesse = VITESSE_BASE;
+    bird.x = Math.round(W * 0.27);
+    bird.r = Math.max(10, Math.round(14 * KS));
+    bird.y = Math.min(Math.max(bird.y, bird.r), H - FLOOR_H - bird.r);
+    // garde le heightfield du sable accordé à la nouvelle largeur (préserve le tas)
+    try {
+      const nc = Math.ceil(W / SABLE_PAS) + 2;
+      if (nc !== sableCols) {
+        const nh = new Array(nc).fill(0);
+        for (let i = 0; i < nc; i++) {
+          const src = Math.round(i * (sableCols - 1) / Math.max(1, nc - 1));
+          nh[i] = sableH[src] || 0;
+        }
+        sableH = nh; sableCols = nc;
+      }
+    } catch (e) {}
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  // ================= SKINS (aucune aile, 100% pain) =================
+  // 14 pains à débloquer au record. Dessinés pixel par pixel sur 36x26.
+  const SKINS = [
+    { id: "baguette",      nom: "LA BAGUETTE STANDARD", pts: 0 },
+    { id: "mie",           nom: "LE PAIN DE MIE",       pts: 4 },
+    { id: "chouquette",    nom: "LA CHOUQUETTE",        pts: 8 },
+    { id: "croissant",     nom: "LE CROISSANT DORÉ",    pts: 12 },
+    { id: "cookie",        nom: "LE COOKIE PÉPITES",    pts: 18 },
+    { id: "fougasse",      nom: "LA FOUGASSE",          pts: 21 },
+    { id: "pain-chocolat", nom: "LE PAIN AU CHOCOLAT",  pts: 24 },
+    { id: "muffin",        nom: "LE MUFFIN MYRTILLE",   pts: 27 },
+    { id: "macaron",       nom: "LE MACARON FRAMBOISE", pts: 30 },
+    { id: "pain-raisins",  nom: "LE PAIN AUX RAISINS",  pts: 34 },
+    { id: "eclair",        nom: "L'ÉCLAIR CHOCOLAT",    pts: 38 },
+    { id: "pain-epices",   nom: "LE PAIN D'ÉPICES",     pts: 42 },
+    { id: "brioche",       nom: "LA BRIOCHE TRESSÉE",   pts: 48 },
+    { id: "pain-complet",   nom: "LE PAIN COMPLET",      pts: 54 },
+    { id: "donut",         nom: "LE DONUT GLACÉ",       pts: 60 },
+    { id: "chausson",       nom: "LE CHAUSSON AUX POMMES", pts: 64 },
+    { id: "millefeuille",  nom: "LE MILLEFEUILLE",      pts: 68 },
+    { id: "pain-noix",      nom: "LE PAIN AUX NOIX",     pts: 72 },
+    { id: "pretzel",       nom: "LE BRETZEL ALSACIEN",  pts: 75 },
+    { id: "pain-suisse",     nom: "LE PAIN SUISSE",       pts: 82 },
+    { id: "brulee",        nom: "LA BAGUETTE BRÛLÉE",   pts: 90 },
+    { id: "torsade",         nom: "LA TORSADÉE",          pts: 95 },
+    { id: "paris-brest",   nom: "LE PARIS-BREST",       pts: 100 },
+    { id: "croissant-amande", nom: "LE CROISSANT AMANDES", pts: 105 },
+    { id: "fantome",       nom: "LE PAIN FANTÔME",      pts: 110 },
+    { id: "pave-cereales",   nom: "LE PAVÉ CÉRÉALES",     pts: 120 },
+    { id: "arcenciel",     nom: "L'ARC-EN-CIEL",        pts: 130 },
+    { id: "couronne",        nom: "LA COURONNE DORÉE",    pts: 140 },
+    { id: "or",            nom: "LA BAGUETTE EN OR",     pts: 150 },
+    { id: "etoiles",         nom: "LE PAIN DES ÉTOILES",  pts: 160 },
+    { id: "comete",          nom: "LA BAGUETTE COMÈTE",   pts: 185 },
+    { id: "cosmique",        nom: "LE PAIN COSMIQUE ★",    pts: 220 },
+  ];
+  const PXW = 36, PXH = 26;
+  const skinCache = {};
+  function mpx(g, x, y, c) { if (x >= 0 && y >= 0 && x < PXW && y < PXH) { g.fillStyle = c; g.fillRect(x | 0, y | 0, 1, 1); } }
+  function mrect(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(x | 0, y | 0, w, h); }
+  function mdisc(g, cx, cy, r, c) {
+    for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++)
+      for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+        if (Math.hypot(x - cx, y - cy) <= r + 0.3) mpx(g, x, y, c);
+      }
+  }
+  function mring(g, cx, cy, rOut, rIn, c) {
+    for (let y = Math.floor(cy - rOut); y <= Math.ceil(cy + rOut); y++)
+      for (let x = Math.floor(cx - rOut); x <= Math.ceil(cx + rOut); x++) {
+        const d = Math.hypot(x - cx, y - cy);
+        if (d <= rOut + 0.3 && d >= rIn - 0.3) mpx(g, x, y, c);
+      }
+  }
+  function yeux(g, x, y, style) {
+    if (style === "fantome") {
+      mrect(g, x, y, 3, 4, "#221503"); mrect(g, x + 6, y, 3, 4, "#221503");
+      mrect(g, x + 1, y + 1, 1, 1, "#fff"); mrect(g, x + 7, y + 1, 1, 1, "#fff");
+    } else {
+      mrect(g, x, y, 3, 2, "#fff"); mrect(g, x + 1, y, 2, 2, "#221503");
+    }
+  }
+  function bouche(g, x, y) { mrect(g, x, y, 2, 1, "#4A2E12"); }
+  function joues(g, x, y) { mrect(g, x, y, 2, 2, "rgba(255,120,120,0.85)"); }
+
+  function dBaguette(g) {
+    const K = "#2a1a08", G = "#E8A33D", L = "#F5C86B", D = "#B9791F", Wc = "#FFF3D6";
+    const lignes = { 9: [10, 26], 10: [7, 29], 11: [5, 31], 12: [4, 32], 13: [4, 32], 14: [4, 32], 15: [5, 31], 16: [7, 29], 17: [10, 26] };
+    for (const ys in lignes) {
+      const y = +ys, ab = lignes[ys];
+      for (let x = ab[0]; x <= ab[1]; x++) {
+        let cc = G;
+        if (y === 9 || y === 17 || x === ab[0] || x === ab[1]) cc = K;
+        else if (y <= 10) cc = L;
+        else if (y === 11) cc = "#F0B95A";
+        else if (y >= 15) cc = D;
+        else if (x <= ab[0] + 1) cc = "#F0B95A";
+        mpx(g, x, y, cc);
+      }
+    }
+    mrect(g, 8, 11, 4, 1, "#FFE9B8");
+    for (const gx of [12, 18, 24]) { mpx(g, gx, 12, "#8A5A14"); mpx(g, gx + 1, 12, Wc); mpx(g, gx + 1, 13, Wc); mpx(g, gx + 2, 13, "#8A5A14"); }
+    for (const p of [[9, 13], [15, 15], [21, 15], [27, 13], [8, 14], [29, 14]]) mpx(g, p[0], p[1], D);
+    yeux(g, 25, 11); bouche(g, 27, 14); joues(g, 22, 13);
+  }
+  function dCroissant(g) {
+    const K = "#2a1a08", G = "#E8A33D", L = "#F7D189", D = "#B9791F";
+    const lignes = { 8: [[11, 25]], 9: [[8, 28]], 10: [[7, 29]], 11: [[6, 30]], 12: [[6, 30]], 13: [[6, 13], [23, 30]], 14: [[6, 11], [25, 30]], 15: [[7, 10], [26, 29]], 16: [[7, 9], [27, 29]] };
+    for (const ys in lignes) {
+      const y = +ys;
+      for (const seg of lignes[ys]) for (let x = seg[0]; x <= seg[1]; x++) {
+        let cc = G; if (y <= 9) cc = L; else if (y >= 14) cc = D; else if (x === seg[0] + 1) cc = L;
+        mpx(g, x, y, cc);
+      }
+    }
+    for (const ys in lignes) { const y = +ys; for (const seg of lignes[ys]) { mpx(g, seg[0], y, K); mpx(g, seg[1], y, K); } }
+    for (let y = 9; y <= 12; y++) for (const sx of [13, 18, 23]) mpx(g, sx, y, D);
+    mrect(g, 9, 9, 5, 1, "#FFF3D6");
+    for (const p of [[8, 15], [28, 15]]) mpx(g, p[0], p[1], "#8A5A14");
+    yeux(g, 14, 9); yeux(g, 20, 9); bouche(g, 17, 12); joues(g, 12, 11); joues(g, 22, 11);
+  }
+  function dPainChocolat(g) {
+    const K = "#2a1a08", M = "#D9A05B", L = "#F5C86B", D = "#a66a33", C = "#3d2312";
+    for (let y = 9; y <= 17; y++) for (let x = 9; x <= 27; x++) {
+      let cc = M;
+      if (x === 9 || x === 27 || y === 9 || y === 17) cc = K;
+      else if (y === 10) cc = L;
+      else if (x >= 25) cc = D;
+      else if (x === 10) cc = "#EDBE7E";
+      mpx(g, x, y, cc);
+    }
+    for (let y = 8; y <= 18; y++) for (const bx of [12, 13, 23, 24]) mpx(g, bx, y, C);
+    for (const bx of [12, 13, 23, 24]) { mpx(g, bx, 8, K); mpx(g, bx, 18, K); }
+    for (const bx of [12, 23]) { mpx(g, bx, 10, "#8a5a30"); mpx(g, bx, 14, "#5a3a1a"); }
+    mrect(g, 15, 10, 4, 1, "#FFE9B8");
+    yeux(g, 15, 11); yeux(g, 19, 11); bouche(g, 17, 14); joues(g, 14, 13);
+  }
+  function dBrioche(g) {
+    const K = "#2a1a08", G = "#E8A33D", L = "#F7D189", D = "#B9791F";
+    const bosses = [[11, 14, 5], [18, 12, 6], [25, 14, 5]];
+    for (const b of bosses) {
+      const cx = b[0], cy = b[1], r = b[2];
+      for (let y = cy - r; y <= cy + r; y++)
+        for (let x = cx - r; x <= cx + r; x++) {
+          const d = Math.hypot(x - cx, y - cy);
+          if (d > r) continue;
+          let cc = G;
+          if (d > r - 1.3) cc = K;
+          else if (y < cy - 1) cc = L;
+          else if (y > cy + 1) cc = D;
+          else if (x === cx - 1 && y === cy - 2) cc = "#FFF3D6";
+          mpx(g, x, y, cc);
+        }
+    }
+    mrect(g, 14, 7, 3, 2, "#FFF3D6");
+    for (const p of [[11, 15], [25, 15]]) mpx(g, p[0], p[1], "#8A5A14");
+    yeux(g, 15, 10); yeux(g, 21, 10); bouche(g, 18, 13); joues(g, 13, 12);
+  }
+  function dMie(g) {
+    const K = "#2a1a08", C = "#C98F4B", M = "#FFE9B8", D = "#a66a33";
+    for (let y = 6; y <= 19; y++) for (let x = 10; x <= 26; x++) {
+      let cc = M;
+      if (y === 7) cc = "#FFF3D6";
+      else if (x >= 24) cc = "#F0D09A";
+      mpx(g, x, y, cc);
+    }
+    mrect(g, 10, 6, 17, 1, K); mrect(g, 10, 19, 17, 1, K); mrect(g, 10, 6, 1, 14, K); mrect(g, 26, 6, 1, 14, K);
+    mrect(g, 11, 6, 15, 1, C);
+    mrect(g, 12, 7, 13, 1, "#F5C86B");
+    mpx(g, 13, 8, D); mpx(g, 23, 8, D); mpx(g, 18, 9, "#F0D09A");
+    yeux(g, 14, 11); yeux(g, 20, 11); bouche(g, 17, 14); joues(g, 12, 13); joues(g, 21, 13);
+  }
+  function dChouquette(g) {
+    const K = "#2a1a08", G = "#E0A34E", L = "#F7D189", D = "#a66a33", S = "#ffffff";
+    mdisc(g, 18, 13, 7, G);
+    mring(g, 18, 13, 7, 6, K);
+    mdisc(g, 16, 10, 3, L);
+    mrect(g, 13, 12, 3, 1, "#FFF3D6");
+    const perles = [[14, 9], [20, 8], [23, 12], [13, 14], [22, 16], [17, 16]];
+    for (const p of perles) { mrect(g, p[0] - 1, p[1], 3, 1, K); mrect(g, p[0], p[1] - 1, 1, 3, K); }
+    for (const p of perles) mrect(g, p[0], p[1], 2, 1, S);
+    for (const p of perles) mrect(g, p[0], p[1], 1, 1, "#e8e8e8");
+    yeux(g, 14, 11); yeux(g, 20, 11); bouche(g, 17, 14); joues(g, 12, 13);
+    mpx(g, 12, 16, D); mpx(g, 24, 16, D);
+  }
+  function dCookie(g) {
+    const K = "#2a1a08", G = "#D9A05B", L = "#EDBE7E", CH = "#3d2312";
+    mdisc(g, 18, 13, 7, G);
+    mring(g, 18, 13, 7, 6, K);
+    mdisc(g, 16, 11, 2, L);
+    mrect(g, 13, 8, 4, 1, "#F5C86B");
+    for (const p of [[15, 12], [20, 10], [22, 14], [17, 15], [13, 14]]) {
+      mrect(g, p[0] - 1, p[1], 3, 2, K); mrect(g, p[0], p[1], 2, 2, CH);
+      mpx(g, p[0], p[1], "#6b4a2a");
+    }
+    yeux(g, 15, 10); yeux(g, 21, 10); bouche(g, 18, 14); joues(g, 13, 12);
+  }
+  function dMacaron(g) {
+    const K = "#2a1a08", R = "#F06292", CR = "#FFF6E3";
+    for (let y = 7; y <= 11; y++) for (let x = 9; x <= 27; x++) {
+      let cc = R; if (x === 9 || x === 27 || y === 7) cc = K; else if (y === 8) cc = "#f78fb3";
+      else if (x >= 24) cc = "#d14d7e";
+      mpx(g, x, y, cc);
+    }
+    mrect(g, 9, 12, 19, 3, CR); mrect(g, 9, 12, 1, 3, K); mrect(g, 27, 12, 1, 3, K);
+    mrect(g, 11, 13, 6, 1, "#ffd9e4"); mrect(g, 20, 13, 5, 1, "#e8b4c4");
+    for (let y = 15; y <= 18; y++) for (let x = 9; x <= 27; x++) {
+      let cc = R; if (x === 9 || x === 27 || y === 18) cc = K; else if (y === 17) cc = "#c13a68";
+      else if (x >= 24) cc = "#d14d7e";
+      mpx(g, x, y, cc);
+    }
+    mrect(g, 11, 15, 15, 1, "#c13a68");
+    mpx(g, 11, 8, "#fff"); mpx(g, 12, 8, "#fff"); mpx(g, 13, 8, "#ffd9e4");
+    yeux(g, 14, 12); yeux(g, 20, 12); bouche(g, 17, 13); joues(g, 12, 13);
+  }
+  function dEclair(g) {
+    const K = "#2a1a08", B = "#E8C184", CH = "#4a2a14", GL = "#6b3d1e";
+    for (let y = 10; y <= 17; y++) for (let x = 6; x <= 30; x++) {
+      let cc = B;
+      if (x === 6 || x === 30 || y === 17) cc = K;
+      else if (y === 10 || y === 11) cc = CH;
+      else if (y === 12) cc = GL;
+      else if (y === 13) cc = "#F0CD96";
+      mpx(g, x, y, cc);
+    }
+    for (let x = 7; x <= 29; x += 4) { mpx(g, x, 11, "#8a5a30"); mpx(g, x + 1, 12, "#8a5a30"); }
+    mrect(g, 8, 10, 5, 1, "#a06a3e");
+    mpx(g, 9, 15, "#FFF3D6"); mpx(g, 28, 15, "#a66a33");
+    yeux(g, 15, 13); yeux(g, 21, 13); bouche(g, 18, 15); joues(g, 13, 14);
+  }
+  function dDonut(g) {
+    const K = "#2a1a08", D = "#E0A34E", F = "#F06292";
+    mring(g, 18, 13, 8, 3, D);
+    mring(g, 18, 13, 8, 7, K);
+    mring(g, 18, 13, 4, 3, K);
+    mring(g, 18, 13, 7, 4, F);
+    mring(g, 18, 13, 6, 5, "#f78fb3");
+    const sp = [[13, 9, "#7CFFB2"], [18, 7, "#7cc4ff"], [23, 9, "#ffe14d"], [25, 13, "#fff"], [22, 17, "#7CFFB2"], [14, 17, "#ffe14d"], [12, 13, "#fff"], [20, 6, "#fff"]];
+    for (const s of sp) mrect(g, s[0], s[1], 2, 1, s[2]);
+    for (const s of sp) mpx(g, s[0], s[1], K);
+    for (const s of sp) mrect(g, s[0] + 1, s[1], 1, 1, s[2]);
+    yeux(g, 13, 12); yeux(g, 21, 12); bouche(g, 17, 15);
+  }
+  function dPretzel(g) {
+    const K = "#2a1a08", B = "#B06A28", L = "#E0A95E", S = "#ffffff", H = "#F7D9A0";
+    for (const cx of [11, 25]) {
+      mdisc(g, cx, 12, 6, B);
+      mring(g, cx, 12, 6, 5, K);
+      mdisc(g, cx, 12, 3, H);
+      mring(g, cx, 12, 3, 2, K);
+      mrect(g, cx - 4, 6, 4, 2, L);
+      mrect(g, cx - 4, 6, 4, 1, "#FFF3D6");
+    }
+    mrect(g, 11, 14, 14, 5, B);
+    mrect(g, 11, 14, 14, 1, K); mrect(g, 11, 18, 14, 1, K);
+    mrect(g, 11, 16, 14, 1, "#7e4a15");
+    mrect(g, 12, 15, 5, 1, L);
+    mdisc(g, 18, 18, 2, H); mring(g, 18, 18, 2, 1, K);
+    for (const p of [[9, 9], [15, 8], [22, 8], [27, 10], [13, 15], [22, 15]]) mrect(g, p[0], p[1], 2, 1, S);
+    yeux(g, 14, 15); yeux(g, 20, 15); bouche(g, 17, 17); joues(g, 12, 16);
+  }
+  function dBrulee(g) {
+    const K = "#151007", G = "#6b4423", L = "#8a5a2e", D = "#3d2712", BL = "#1c1206";
+    const lignes = { 9: [10, 26], 10: [7, 29], 11: [5, 31], 12: [4, 32], 13: [4, 32], 14: [4, 32], 15: [5, 31], 16: [7, 29], 17: [10, 26] };
+    for (const ys in lignes) {
+      const y = +ys, ab = lignes[ys];
+      for (let x = ab[0]; x <= ab[1]; x++) {
+        let cc = G;
+        if (y === 9 || y === 17 || x === ab[0] || x === ab[1]) cc = K;
+        else if (y <= 11) cc = L;
+        else if (y >= 15) cc = D;
+        mpx(g, x, y, cc);
+      }
+    }
+    for (const p of [[13, 12], [19, 13], [24, 12], [16, 15], [22, 15]]) mrect(g, p[0], p[1], 2, 2, BL);
+    mrect(g, 8, 10, 6, 1, "#4a3018");
+    yeux(g, 25, 11); bouche(g, 27, 14);
+    mrect(g, 11, 14, 1, 3, "#ff9a3d"); mrect(g, 12, 13, 1, 1, "#ffd23d");
+    mrect(g, 28, 12, 2, 2, "#ff9a3d");
+  }
+  function dFantome(g) {
+    const K = "#2a1a08", Wc = "#ffffff", SH = "#e8e0d0", BL = "#ffb3c1";
+    for (let y = 3; y <= 20; y++) for (let x = 8; x <= 28; x++) {
+      const dx = x - 18;
+      let inside = true;
+      if (y < 11) inside = (dx * dx + (y - 11) * (y - 11) * 2.2 <= 72);
+      if (!inside) continue;
+      let cc = Wc;
+      if (x === 8 || x === 28) cc = K;
+      else if (x <= 10) cc = SH;
+      if (y === 20) cc = ((x % 4 < 2) ? K : Wc);
+      mpx(g, x, y, cc);
+    }
+    mrect(g, 9, 20, 19, 1, K);
+    mrect(g, 13, 7, 4, 2, SH);
+    mrect(g, 12, 5, 2, 2, "rgba(180,220,255,0.9)");
+    mrect(g, 9, 16, 3, 3, BL); mrect(g, 24, 16, 3, 3, BL);
+    yeux(g, 12, 11, "fantome");
+    mrect(g, 16, 16, 4, 3, K); mrect(g, 17, 17, 2, 1, "#5a3a5a");
+  }
+  function dOr(g) {
+    const K = "#2a1a08", G = "#FFD23D", L = "#FFF3A0", D = "#c9962e", Wc = "#ffffff";
+    const lignes = { 9: [10, 26], 10: [7, 29], 11: [5, 31], 12: [4, 32], 13: [4, 32], 14: [4, 32], 15: [5, 31], 16: [7, 29], 17: [10, 26] };
+    for (const ys in lignes) {
+      const y = +ys, ab = lignes[ys];
+      for (let x = ab[0]; x <= ab[1]; x++) {
+        let cc = G;
+        if (y === 9 || y === 17 || x === ab[0] || x === ab[1]) cc = K;
+        else if (y <= 11) cc = L;
+        else if (y >= 15) cc = D;
+        else if (((x * 7 + y * 3) & 7) === 0) cc = "#FFE97A";
+        mpx(g, x, y, cc);
+      }
+    }
+    mrect(g, 14, 4, 9, 3, G); mrect(g, 14, 4, 9, 1, K); mrect(g, 14, 6, 9, 1, K);
+    mrect(g, 14, 2, 2, 3, G); mrect(g, 21, 2, 2, 3, G); mrect(g, 17, 1, 3, 4, G);
+    mrect(g, 14, 2, 1, 5, K); mrect(g, 22, 2, 1, 5, K);
+    mpx(g, 18, 3, "#C0392B"); mpx(g, 18, 4, "#ff8a8a");
+    mrect(g, 8, 11, 5, 1, "#FFFBE0");
+    for (const p of [[8, 8], [28, 8], [6, 15]]) { mpx(g, p[0], p[1], Wc); mpx(g, p[0] - 1, p[1], Wc); mpx(g, p[0] + 1, p[1], Wc); mpx(g, p[0], p[1] - 1, Wc); mpx(g, p[0], p[1] + 1, Wc); }
+    yeux(g, 25, 11); bouche(g, 27, 14); joues(g, 22, 13);
+  }
+  function dFougasse(g) {
+    const K = "#2a1a08", G = "#D9A05B", L = "#F5C86B", D = "#a66a33";
+    for (let y = 7; y <= 19; y++) for (let x = 5; x <= 31; x++) {
+      const dx = (x - 18) / 13, dy = (y - 13) / 6;
+      if (dx * dx + dy * dy > 1) continue;
+      let cc = G;
+      if (dx * dx + dy * dy > 0.82) cc = K;
+      else if (y <= 10) cc = L;
+      else if (y >= 16) cc = D;
+      mpx(g, x, y, cc);
+    }
+    for (const p of [[13, 11], [18, 12], [23, 13]]) { mpx(g, p[0], p[1], K); mpx(g, p[0] + 1, p[1] + 1, "#5D3A1A"); mpx(g, p[0] + 2, p[1] + 1, K); }
+    mrect(g, 9, 8, 6, 1, "#FFE9B8");
+    for (const p of [[10, 14], [26, 14], [18, 16]]) mpx(g, p[0], p[1], D);
+    yeux(g, 14, 11); yeux(g, 20, 11); bouche(g, 17, 14); joues(g, 12, 13);
+    mrect(g, 24, 10, 2, 1, "#7FA653");
+  }
+  function dMuffin(g) {
+    const K = "#2a1a08", P = "#C98F4B", PD = "#8A5A14", M = "#E8B06B", B = "#4a3a8a", BB = "#b8a8ff";
+    for (let y = 14; y <= 21; y++) {
+      const hw = 2 + (y - 14) * 0.9;
+      for (let x = Math.round(18 - hw); x <= Math.round(18 + hw); x++) {
+        let cc = (x % 2 === 0) ? P : "#D9A05B";
+        if (x <= 18 - hw + 0.5 || x >= 18 + hw - 0.5 || y === 21) cc = K;
+        mpx(g, x, y, cc);
+      }
+    }
+    mrect(g, 13, 15, 1, 6, PD); mrect(g, 22, 15, 1, 6, PD);
+    mrect(g, 11, 12, 15, 3, K);
+    mrect(g, 12, 13, 13, 1, P);
+    mdisc(g, 18, 10, 8, M);
+    mring(g, 18, 10, 8, 7, K);
+    mdisc(g, 15, 7, 4, "#F5C86B");
+    mrect(g, 12, 8, 5, 1, "#FFF3D6");
+    const myr = [[12, 7], [18, 5], [24, 9], [15, 8], [22, 7]];
+    for (const p of myr) { mdisc(g, p[0], p[1], 2, B); mring(g, p[0], p[1], 2, 1, "#241a4e"); mpx(g, p[0] - 1, p[1] - 1, BB); }
+    yeux(g, 14, 10); yeux(g, 20, 10); bouche(g, 17, 12); joues(g, 12, 12); joues(g, 21, 12);
+  }
+  function dPainRaisins(g) {
+    const K = "#2a1a08", G = "#E0A34E", L = "#F7D189", R = "#4a2a14";
+    mdisc(g, 18, 13, 8, G);
+    mring(g, 18, 13, 8, 7, K);
+    mring(g, 18, 13, 5, 4, "#B9791F");
+    mdisc(g, 18, 13, 2, L);
+    mring(g, 18, 13, 2, 1, R);
+    mpx(g, 18, 13, R);
+    const rs = [[14, 8], [22, 9], [24, 14], [12, 15], [17, 18]];
+    for (const p of rs) { mrect(g, p[0] - 1, p[1], 3, 3, K); mrect(g, p[0], p[1] + 1, 2, 2, R); mpx(g, p[0], p[1] + 1, "#8a5a30"); }
+    mrect(g, 11, 6, 4, 2, "rgba(255,243,214,0.9)");
+    yeux(g, 15, 11); yeux(g, 21, 11); bouche(g, 18, 14); joues(g, 13, 13);
+  }
+  function dMillefeuille(g) {
+    const K = "#2a1a08", GL = "#FFF6E3", CR = "#E8C184", CH = "#4a2a14";
+    for (let y = 7; y <= 11; y++) for (let x = 8; x <= 28; x++) {
+      let cc = GL;
+      if (x === 8 || x === 28 || y === 7) cc = K;
+      else if (y === 8) cc = "#ffffff";
+      mpx(g, x, y, cc);
+    }
+    for (let x = 9; x <= 27; x += 3) mpx(g, x, 9, CH);
+    mrect(g, 8, 12, 21, 3, CR); mrect(g, 8, 12, 1, 3, K); mrect(g, 28, 12, 1, 3, K);
+    mrect(g, 10, 13, 5, 1, "#F5C86B");
+    for (let y = 15; y <= 19; y++) for (let x = 8; x <= 28; x++) {
+      let cc = GL;
+      if (x === 8 || x === 28 || y === 19) cc = K;
+      else if (y === 18) cc = "#e8b4c4";
+      mpx(g, x, y, cc);
+    }
+    mrect(g, 9, 16, 4, 1, CH); mrect(g, 16, 16, 4, 1, CH); mrect(g, 23, 16, 4, 1, CH);
+    mpx(g, 10, 8, "#fff"); mpx(g, 11, 8, "#fff");
+    yeux(g, 14, 13); yeux(g, 20, 13); bouche(g, 17, 13);
+  }
+  function dParisBrest(g) {
+    const K = "#2a1a08", G = "#D9A05B", L = "#F5C86B", D = "#a66a33", PR = "#8a5a30", CR = "#FFF6E3";
+    mring(g, 18, 13, 9, 4, G);
+    mring(g, 18, 13, 9, 8, K);
+    mring(g, 18, 13, 5, 4, K);
+    mring(g, 18, 13, 8, 7, L);
+    mring(g, 18, 13, 6, 5, CR);
+    for (let a = 0; a < 12; a++) {
+      const t = a / 12 * Math.PI * 2;
+      const x = Math.round(18 + Math.cos(t) * 8), y = Math.round(13 + Math.sin(t) * 8 * 0.7);
+      mpx(g, x, y, D);
+    }
+    for (const p of [[12, 6], [24, 6], [18, 5]]) mrect(g, p[0], p[1], 2, 1, "#FFF3D6");
+    for (const p of [[13, 18], [23, 18]]) mrect(g, p[0], p[1], 2, 1, PR);
+    yeux(g, 13, 12); yeux(g, 21, 12); bouche(g, 17, 14); joues(g, 11, 13);
+  }
+  function dArcenciel(g) {
+    const K = "#2a1a08", BAND = ["#FF5A5A", "#ff9a3d", "#FFD23D", "#7CFFB2", "#7cc4ff", "#B48cff"];
+    const lignes = { 9: [10, 26], 10: [7, 29], 11: [5, 31], 12: [4, 32], 13: [4, 32], 14: [4, 32], 15: [5, 31], 16: [7, 29], 17: [10, 26] };
+    for (const ys in lignes) {
+      const y = +ys, ab = lignes[ys];
+      for (let x = ab[0]; x <= ab[1]; x++) {
+        let cc = BAND[Math.abs(x - 4) % BAND.length];
+        if (y === 9 || y === 17 || x === ab[0] || x === ab[1]) cc = K;
+        else if (y === 10) cc = "#ffffff";
+        mpx(g, x, y, cc);
+      }
+    }
+    mrect(g, 8, 11, 4, 1, "rgba(255,255,255,0.85)");
+    for (const p of [[8, 8], [28, 6], [30, 16]]) { mpx(g, p[0], p[1], "#fff"); mpx(g, p[0] - 1, p[1], "#fff"); mpx(g, p[0] + 1, p[1], "#fff"); mpx(g, p[0], p[1] - 1, "#fff"); mpx(g, p[0], p[1] + 1, "#fff"); }
+    yeux(g, 25, 11); bouche(g, 27, 14); joues(g, 22, 13);
+  }
+  function dEpices(g) {
+    const K = "#2a1a08", G = "#7a4a22", L = "#a66a33", D = "#4a2c12", M = "#E8A33D";
+    for (let y = 7; y <= 19; y++) for (let x = 9; x <= 27; x++) {
+      const dx = (x - 18) / 9, dy = (y - 13) / 6;
+      if (dx * dx + dy * dy > 1) continue;
+      let cc = G;
+      if (dx * dx + dy * dy > 0.8) cc = K;
+      else if (y <= 10) cc = L;
+      else if (y >= 16) cc = D;
+      mpx(g, x, y, cc);
+    }
+    mrect(g, 12, 7, 12, 2, M); mrect(g, 12, 7, 12, 1, "#FFF3D6");
+    mrect(g, 14, 9, 2, 2, M); mrect(g, 21, 9, 2, 3, M);
+    for (const p of [[13, 12], [19, 14], [23, 12], [16, 15]]) mpx(g, p[0], p[1], D);
+    mrect(g, 10, 8, 4, 1, "#FFE9B8");
+    yeux(g, 14, 11); yeux(g, 20, 11); bouche(g, 17, 14); joues(g, 12, 13);
+  }
+  function dComplet(g) {
+    const K = "#2a1a08", C = "#8A5A2E", M = "#C98F4B", D = "#5D3A1A";
+    for (let y = 6; y <= 19; y++) for (let x = 10; x <= 26; x++) {
+      let cc = M;
+      if (x === 10 || x === 26 || y === 6 || y === 19) cc = K;
+      else if (y === 7) cc = "#E0A95E";
+      else if (x >= 24) cc = "#B9791F";
+      mpx(g, x, y, cc);
+    }
+    mrect(g, 11, 6, 15, 1, C);
+    for (const p of [[13, 9], [17, 11], [22, 9], [15, 14], [20, 15], [12, 16], [24, 13], [18, 8]]) mpx(g, p[0], p[1], D);
+    for (const p of [[14, 10], [21, 12]]) mpx(g, p[0], p[1], "#FFE9B8");
+    yeux(g, 14, 11); yeux(g, 20, 11); bouche(g, 17, 14); joues(g, 12, 13);
+  }
+  function dChausson(g) {
+    const K = "#2a1a08", G = "#E8C184", L = "#F7D9A0", D = "#B9791F";
+    for (let y = 5; y <= 20; y++) for (let x = 6; x <= 30; x++) {
+      const dx = (x - 18) / 12, dy = (y - 13) / 7;
+      if (dx * dx + dy * dy > 1 || y < 8) continue;
+      let cc = G;
+      if (dx * dx + dy * dy > 0.8) cc = K;
+      else if (y <= 12) cc = L;
+      else if (y >= 17) cc = D;
+      mpx(g, x, y, cc);
+    }
+    mrect(g, 6, 8, 25, 2, L); mrect(g, 6, 8, 25, 1, K);
+    for (const p of [[12, 14], [18, 15], [24, 14]]) { mpx(g, p[0], p[1], "#8A5A14"); mpx(g, p[0] + 1, p[1] + 1, "#FFF3D6"); }
+    mrect(g, 9, 9, 5, 1, "#FFF3D6");
+    yeux(g, 14, 12); yeux(g, 20, 12); bouche(g, 17, 15); joues(g, 12, 14);
+  }
+  function dNoix(g) {
+    const K = "#2a1a08", G = "#8A5A2E", L = "#B9834E", D = "#4a2c12", N = "#E8C184";
+    for (let y = 7; y <= 19; y++) for (let x = 8; x <= 28; x++) {
+      const dx = (x - 18) / 10, dy = (y - 13) / 6;
+      if (dx * dx + dy * dy > 1) continue;
+      let cc = G;
+      if (dx * dx + dy * dy > 0.8) cc = K;
+      else if (y <= 10) cc = L;
+      else if (y >= 16) cc = D;
+      mpx(g, x, y, cc);
+    }
+    const noix = [[13, 10], [20, 9], [24, 13]];
+    for (const p of noix) {
+      mdisc(g, p[0], p[1], 3, N);
+      mring(g, p[0], p[1], 3, 2, K);
+      mpx(g, p[0], p[1] - 1, K); mpx(g, p[0], p[1], K); mpx(g, p[0], p[1] + 1, K);
+      mpx(g, p[0] - 1, p[1] - 1, "#FFF3D6");
+    }
+    yeux(g, 14, 13); yeux(g, 20, 13); bouche(g, 17, 16); joues(g, 12, 15);
+  }
+  function dSuisse(g) {
+    const K = "#2a1a08", M = "#E8C184", L = "#F7D9A0", D = "#B9791F", C = "#3d2312";
+    for (let y = 9; y <= 17; y++) for (let x = 8; x <= 28; x++) {
+      let cc = M;
+      if (x === 8 || x === 28 || y === 9 || y === 17) cc = K;
+      else if (y === 10) cc = L;
+      else if (y === 13) cc = "#FFF3D6";
+      else if (x >= 25) cc = D;
+      mpx(g, x, y, cc);
+    }
+    for (const p of [[12, 11], [17, 15], [22, 11], [15, 12], [20, 15]]) { mrect(g, p[0], p[1], 2, 2, C); mpx(g, p[0], p[1], "#6b4a2a"); }
+    mrect(g, 10, 10, 4, 1, "#ffffff");
+    yeux(g, 14, 11); yeux(g, 21, 11); bouche(g, 17, 15); joues(g, 12, 13);
+  }
+  function dTorsade(g) {
+    const K = "#2a1a08", A = "#E8A33D", B = "#F5C86B", D = "#B9791F";
+    const lignes = { 9: [10, 26], 10: [7, 29], 11: [5, 31], 12: [4, 32], 13: [4, 32], 14: [4, 32], 15: [5, 31], 16: [7, 29], 17: [10, 26] };
+    for (const ys in lignes) {
+      const y = +ys, ab = lignes[ys];
+      for (let x = ab[0]; x <= ab[1]; x++) {
+        let cc = ((x + y * 2) >> 1) % 2 ? A : B;
+        if (y === 9 || y === 17 || x === ab[0] || x === ab[1]) cc = K;
+        else if (y >= 15) cc = (((x + y * 2) >> 1) % 2 ? D : "#8A5A14");
+        mpx(g, x, y, cc);
+      }
+    }
+    mrect(g, 8, 11, 4, 1, "rgba(255,243,214,0.8)");
+    yeux(g, 25, 11); bouche(g, 27, 14); joues(g, 22, 13);
+  }
+  function dCroissantAmande(g) {
+    const K = "#2a1a08", G = "#E0A34E", L = "#F7D189", D = "#a66a33", AM = "#FFF3D6";
+    const lignes = { 8: [[11, 25]], 9: [[8, 28]], 10: [[7, 29]], 11: [[6, 30]], 12: [[6, 30]], 13: [[6, 13], [23, 30]], 14: [[6, 11], [25, 30]], 15: [[7, 10], [26, 29]], 16: [[7, 9], [27, 29]] };
+    for (const ys in lignes) {
+      const y = +ys;
+      for (const seg of lignes[ys]) for (let x = seg[0]; x <= seg[1]; x++) {
+        let cc = G; if (y <= 9) cc = L; else if (y >= 14) cc = D; else if (x === seg[0] + 1) cc = L;
+        mpx(g, x, y, cc);
+      }
+    }
+    for (const ys in lignes) { const y = +ys; for (const seg of lignes[ys]) { mpx(g, seg[0], y, K); mpx(g, seg[1], y, K); } }
+    for (const p of [[12, 8], [16, 9], [21, 8], [25, 10], [14, 11], [19, 12]]) { mrect(g, p[0], p[1], 3, 1, AM); mpx(g, p[0], p[1], K); mrect(g, p[0] + 1, p[1], 1, 1, AM); }
+    mrect(g, 9, 9, 4, 1, "#FFF3D6");
+    yeux(g, 14, 10); yeux(g, 20, 10); bouche(g, 17, 13); joues(g, 12, 12);
+  }
+  function dPave(g) {
+    const K = "#241708", G = "#6b4a2a", L = "#8A6238", GR = "#7FA653", Wc = "#E8D9B0";
+    for (let y = 7; y <= 19; y++) for (let x = 9; x <= 27; x++) {
+      let cc = G;
+      if (x === 9 || x === 27 || y === 7 || y === 19) cc = K;
+      else if (y === 8) cc = L;
+      else if (x === 10) cc = L;
+      mpx(g, x, y, cc);
+    }
+    for (const p of [[13, 10], [18, 9], [23, 11], [15, 14], [21, 15], [12, 16], [24, 16]]) mrect(g, p[0], p[1], 2, 1, GR);
+    for (const p of [[14, 12], [20, 12], [17, 16]]) mrect(g, p[0], p[1], 2, 1, Wc);
+    mrect(g, 11, 8, 4, 1, "rgba(255,243,214,0.5)");
+    yeux(g, 14, 11); yeux(g, 20, 11); bouche(g, 17, 14); joues(g, 12, 13);
+  }
+  function dCouronne(g) {
+    const K = "#2a1a08", G = "#D9A05B", L = "#F5C86B", D = "#a66a33", S = "#ffffff";
+    mring(g, 18, 13, 9, 4, G);
+    mring(g, 18, 13, 9, 8, K);
+    mring(g, 18, 13, 5, 4, K);
+    mring(g, 18, 13, 8, 7, L);
+    mring(g, 18, 13, 6, 5, "#B9791F");
+    const perles = [[11, 7], [18, 5], [25, 7], [28, 13], [23, 19], [13, 19], [8, 13]];
+    for (const p of perles) { mrect(g, p[0], p[1], 2, 2, S); mpx(g, p[0], p[1], K); }
+    for (const p of [[13, 14], [23, 14]]) { mpx(g, p[0], p[1], "#8A5A14"); mpx(g, p[0] + 1, p[1] + 1, "#FFF3D6"); }
+    mrect(g, 12, 6, 4, 1, "#FFF3D6");
+    yeux(g, 13, 12); yeux(g, 21, 12); bouche(g, 17, 14); joues(g, 11, 13);
+  }
+  function dEtoiles(g) {
+    const K = "#141428", G = "#3a3a6e", L = "#5a5ab8", ST = "#FFF3A0", Wc = "#ffffff";
+    const lignes = { 9: [10, 26], 10: [7, 29], 11: [5, 31], 12: [4, 32], 13: [4, 32], 14: [4, 32], 15: [5, 31], 16: [7, 29], 17: [10, 26] };
+    for (const ys in lignes) {
+      const y = +ys, ab = lignes[ys];
+      for (let x = ab[0]; x <= ab[1]; x++) {
+        let cc = G;
+        if (y === 9 || y === 17 || x === ab[0] || x === ab[1]) cc = K;
+        else if (y <= 11) cc = L;
+        mpx(g, x, y, cc);
+      }
+    }
+    for (const p of [[9, 12], [15, 10], [22, 11], [28, 14], [12, 15], [19, 15], [26, 16]]) {
+      mpx(g, p[0], p[1], ST); mpx(g, p[0] - 1, p[1], ST); mpx(g, p[0] + 1, p[1], ST); mpx(g, p[0], p[1] - 1, ST); mpx(g, p[0], p[1] + 1, ST);
+    }
+    mpx(g, 8, 10, Wc); mpx(g, 28, 10, Wc);
+    mrect(g, 24, 11, 3, 2, "#fff"); mpx(g, 25, 12, "#221503");
+    mrect(g, 27, 13, 2, 2, "#ff9d9d");
+  }
+  function dComete(g) {
+    const K = "#2a1a08", G = "#ff9a3d", L = "#ffd23d", D = "#c13a22", F = "#ff5a1e";
+    const lignes = { 9: [12, 26], 10: [9, 29], 11: [7, 31], 12: [6, 32], 13: [6, 32], 14: [6, 32], 15: [7, 31], 16: [9, 29], 17: [12, 26] };
+    for (const ys in lignes) {
+      const y = +ys, ab = lignes[ys];
+      for (let x = ab[0]; x <= ab[1]; x++) {
+        let cc = G;
+        if (y === 9 || y === 17 || x === ab[1]) cc = K;
+        else if (y <= 11) cc = L;
+        else if (y >= 15) cc = D;
+        else if (x <= ab[0] + 1) cc = F;
+        mpx(g, x, y, cc);
+      }
+    }
+    for (let x = 4; x <= 8; x++) { mpx(g, x, 12, F); mpx(g, x - 2, 13, L); mpx(g, x, 14, F); }
+    mpx(g, 2, 13, L);
+    for (const p of [[28, 8], [30, 15]]) { mpx(g, p[0], p[1], "#fff"); mpx(g, p[0] - 1, p[1], "#fff"); mpx(g, p[0] + 1, p[1], "#fff"); }
+    yeux(g, 24, 11); bouche(g, 26, 14); joues(g, 21, 13);
+  }
+  function dCosmique(g) {
+    const K = "#120a24", G = "#5a3a9e", L = "#8a5ae0", D = "#2e1a5e", ST = "#FFF3A0", OR = "#FFD23D";
+    const lignes = { 9: [10, 26], 10: [7, 29], 11: [5, 31], 12: [4, 32], 13: [4, 32], 14: [4, 32], 15: [5, 31], 16: [7, 29], 17: [10, 26] };
+    for (const ys in lignes) {
+      const y = +ys, ab = lignes[ys];
+      for (let x = ab[0]; x <= ab[1]; x++) {
+        let cc = G;
+        if (y === 9 || y === 17 || x === ab[0] || x === ab[1]) cc = K;
+        else if (y <= 11) cc = L;
+        else if (y >= 15) cc = D;
+        else if (((x * 5 + y * 11) & 15) === 0) cc = "#7cc4ff";
+        mpx(g, x, y, cc);
+      }
+    }
+    for (const p of [[12, 12], [20, 10], [27, 13], [16, 15]]) {
+      mpx(g, p[0], p[1], ST); mpx(g, p[0] - 1, p[1], ST); mpx(g, p[0] + 1, p[1], ST); mpx(g, p[0], p[1] - 1, ST); mpx(g, p[0], p[1] + 1, ST);
+    }
+    mrect(g, 15, 4, 7, 2, OR); mrect(g, 15, 4, 7, 1, K); mrect(g, 16, 2, 2, 3, OR); mrect(g, 20, 2, 2, 3, OR);
+    mrect(g, 24, 11, 3, 2, "#fff"); mpx(g, 25, 12, "#221503");
+    mrect(g, 27, 13, 2, 2, "#ff9d9d");
+  }
+  const MINI_FNS = {
+    baguette: dBaguette, mie: dMie, chouquette: dChouquette, croissant: dCroissant,
+    cookie: dCookie, fougasse: dFougasse, "pain-chocolat": dPainChocolat, muffin: dMuffin,
+    macaron: dMacaron, "pain-raisins": dPainRaisins, eclair: dEclair,
+    brioche: dBrioche, donut: dDonut, millefeuille: dMillefeuille, pretzel: dPretzel, brulee: dBrulee,
+    "paris-brest": dParisBrest, fantome: dFantome, arcenciel: dArcenciel, couronne: dCouronne, or: dOr,
+    etoiles: dEtoiles, comete: dComete, cosmique: dCosmique,
+    "pain-epices": dEpices, "pain-complet": dComplet, chausson: dChausson, "pain-noix": dNoix,
+    "pain-suisse": dSuisse, torsade: dTorsade, "croissant-amande": dCroissantAmande, "pave-cereales": dPave
+  };
+
+  // ---------- Biomes ----------
+  const BIOMES = [
+    { nom: "◆ LE FOURNIL", fond: "#F7D9A0", sol: "#C98F4B", solFonce: "#8A5A14", bande: "#A66A33", four: "#8B5A2B", fourFonce: "#5D3A1A" },
+    { nom: "◆ CHAMPS DE BLÉ", fond: "#DCEFA8", sol: "#9C7A3C", solFonce: "#6E5626", bande: "#7FA653", four: "#7A5A2E", fourFonce: "#54401F" },
+    { nom: "◆ NUIT AU FOURNIL", fond: "#2B3A55", sol: "#4A3B2E", solFonce: "#2E241B", bande: "#C98A2E", four: "#5A3A2B", fourFonce: "#3A251D" },
+    { nom: "◆ LE MOULIN", fond: "#BFE3F0", sol: "#C98F4B", solFonce: "#8A5A14", bande: "#7FB3C8", four: "#8B6A3B", fourFonce: "#5D4A26" },
+  ];
+  function biomeActuel() { return BIOMES[Math.floor(score / 10) % BIOMES.length]; }
+  let lastBi = 0;
+  let particules = [], flottants = [];
+  // ---------- Burn + sable réaliste : tas, poudre noire, braises, fumée ----------
+  // heightfield du sable déposé (un tas qui reste au sol), au pas de 4px
+  const SABLE_PAS = 4;
+  let sableH = [], sableCols = 0;
+  let tachesBrulure = [];   // traces noires persistantes au sol {x, w, alpha}
+  let ondes = [];           // ondes de choc {x, y, r, vr, vie, maxVie}
+  let sableTeinte = null;   // teinte de la dune = couleur moyenne du pain (pré-hit)
+  let flashMort = 0, lueurBraise = 0;
+  function initSable() {
+    sableCols = Math.ceil(W / SABLE_PAS) + 2;
+    sableH = new Array(sableCols).fill(0);
+    tachesBrulure = []; ondes = []; flashMort = 0; lueurBraise = 0; sableTeinte = null;
+  }
+  initSable();
+  const SABLE_COULS = ["#F7D9A0", "#E8C184", "#D9A05B", "#C98F4B", "#B9791F", "#8A5A14"];
+  const POUDRE_COULS = ["#0d0d0d", "#1c1206", "#2a1a08", "#3d3d3d", "#000000", "#4a4a4a", "#5c4a2a"];
+  const BRAISE_COULS = ["#ffd23d", "#ff9a3d", "#ff5a1e", "#fff3a0"];
+  function pepites(x, y, n, coul, boost) {
+    for (let i = 0; i < n; i++) particules.push({ type: "miette", x, y, vx: -1 - Math.random() * 2, vy: -2 - Math.random() * 2, vie: 30 + Math.random() * 20 + (boost || 0), vieMax: 50, coul, taille: 4, grav: 0.15 });
+  }
+  // petite brûlure : miettes carbonisées + étincelles + un peu de poudre
+  function petiteBrulure(x, y, niveau) {
+    const n = 10 + niveau * 8;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 3.5;
+      particules.push({ type: "miette", x: x + (Math.random() - 0.5) * 10, y: y + (Math.random() - 0.5) * 10,
+        vx: Math.cos(a) * sp - 1.5, vy: Math.sin(a) * sp - 1.5, vie: 35 + Math.random() * 30, vieMax: 65,
+        coul: Math.random() < 0.6 ? "#2a1a08" : (Math.random() < 0.5 ? "#1c1206" : "#5c3a15"), taille: 3 + Math.random() * 3, grav: 0.22 });
+    }
+    for (let i = 0; i < 6 + niveau * 5; i++) {
+      particules.push({ type: "braise", x, y: y - 4, vx: (Math.random() - 0.5) * 4, vy: -2 - Math.random() * 3.5,
+        vie: 30 + Math.random() * 30, vieMax: 60, coul: BRAISE_COULS[(Math.random() * BRAISE_COULS.length) | 0],
+        taille: 2 + Math.random() * 2.5, grav: 0.08 });
+    }
+    for (let i = 0; i < 5; i++) {
+      particules.push({ type: "fumee", x: x + (Math.random() - 0.5) * 8, y: y - 8,
+        vx: (Math.random() - 0.5) * 1.2, vy: -1 - Math.random() * 1.2, vie: 50 + Math.random() * 40, vieMax: 90,
+        coul: "rgba(60,45,35,", taille: 4 + Math.random() * 5, grav: -0.02 });
+    }
+  }
+  function sableSolY(px) {
+    const c = Math.max(0, Math.min(sableCols - 1, Math.round(px / SABLE_PAS)));
+    return H - FLOOR_H - (sableH[c] || 0);
+  }
+  function deposerSable(px, taille) {
+    const c = Math.max(0, Math.min(sableCols - 1, Math.round(px / SABLE_PAS)));
+    // tas haut : chaque grain compte, cap relevé pour une vraie dune
+    sableH[c] = Math.min(68, (sableH[c] || 0) + taille * 1.05);
+    for (const d of [-1, 1]) {
+      const cc = c + d;
+      if (cc < 0 || cc >= sableCols) continue;
+      const diff = sableH[c] - (sableH[cc] || 0);
+      if (diff > 7) { const t = (diff - 7) * 0.22; sableH[cc] += t; sableH[c] -= t; }
+    }
+  }
+  // ---------- Corps physique du pain (pixels -> dune de poussière noire) ----------
+  // Le dernier hit transforme le sprite (36x26) en vrai corps rigide : chute avec
+  // vitesse angulaire, collision pixel-dune, puis effritement pixel par pixel en
+  // poussière noire qui nourrit la dune. Marche pour les 14 skins.
+  let painCorps = null, painDetruit = false;
+  let morceaux = []; // éclats du pain : chaque morceau a sa propre physique puis devient poudre
+  let tFrac = 0; // horodatage réel de la fracture (garde-fou anti-blocage, toutes fréquences d'images)
+  function initPainCorps() {
+    const s = skinParId(skinId);
+    // couleur d'AVANT le grand hit : exactement ce que le joueur voyait (vies=1 -> niveau 2).
+    // vies vaut déjà 0 ici (décrémentée avant commencerChute), donc vies+1 = état pré-hit.
+    const nivPre = Math.min(2, Math.max(0, 3 - (vies + 1)));
+    const src = skinDegat(s, nivPre);
+    const cv = document.createElement("canvas");
+    cv.width = PXW; cv.height = PXH;
+    const g = cv.getContext("2d");
+    g.clearRect(0, 0, PXW, PXH);
+    g.drawImage(src, 0, 0);
+    let data = null;
+    try { data = g.getImageData(0, 0, PXW, PXH).data.slice(); } catch (e) { data = null; }
+    const pixels = [];
+    if (data) {
+      for (let y = 0; y < PXH; y++) for (let x = 0; x < PXW; x++) {
+        const i = (y * PXW + x) * 4;
+        if (data[i + 3] > 12) pixels.push({ x, y, r: data[i], g: data[i + 1], b: data[i + 2] });
+      }
+    }
+    // ordre d'effritement : bords / zones brûlées d'abord, coeur après (plus naturel)
+    for (let i = pixels.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      const t = pixels[i]; pixels[i] = pixels[j]; pixels[j] = t;
+    }
+    // tri léger : les pixels sombres partent un peu avant (la croûte s'envole)
+    pixels.sort((a, b) => ((a.r + a.g + a.b) - (b.r + b.g + b.b)) * 0.12 + (Math.random() - 0.5));
+    // palette du pain (couleurs pré-hit) : le sable/poussière ambiant adopte ces tons
+    const palette = [];
+    for (let i = 0; i < 24; i++) {
+      const p = pixels[(Math.random() * pixels.length) | 0];
+      if (p) palette.push("rgb(" + p.r + "," + p.g + "," + p.b + ")");
+    }
+    if (!palette.length) palette.push("#D9A05B");
+    // teinte moyenne du pain pré-hit : le corps de la dune adopte cette couleur
+    let sr = 0, sg = 0, sb = 0;
+    for (const p of pixels) { sr += p.r; sg += p.g; sb += p.b; }
+    if (pixels.length) {
+      sr /= pixels.length; sg /= pixels.length; sb /= pixels.length;
+      const q = (v, m, a) => Math.max(0, Math.min(255, Math.round(v * m + a)));
+      sableTeinte = {
+        base: "rgb(" + q(sr, 1, 0) + "," + q(sg, 1, 0) + "," + q(sb, 1, 0) + ")",
+      };
+    } else sableTeinte = null;
+    const br = Math.max(10, Math.round(14 * Math.max(0.8, K))) / 14;
+    const w = 84 * br, h = w * PXH / PXW;
+    painCorps = {
+      x: bird.x, y: bird.y,
+      vx: -0.9 - Math.random() * 0.7, vy: Math.min(-1, bird.v) - 3.2,
+      angle: Math.max(-0.3, Math.min(0.45, bird.v * 0.045)), va: 0.14 + Math.random() * 0.09,
+      w, h, sx: w / PXW, sy: h / PXH,
+      canvas: cv, ctx: g, pixels, palette, idx: 0, reste: pixels.length, total: Math.max(1, pixels.length),
+      repose: false, rebonds: 0, contact: false, noir: 0, emiette: false, age: 0
+    };
+  }
+  // sondes basses du sprite -> pénétration max dans la dune (pixel-précis, ~12 sondes)
+  function painPenetrationDune(pc) {
+    // pré-calcule : pour chaque colonne, le pixel solide le plus bas
+    // (calculé à la volée sur 12 colonnes pour rester rapide)
+    let maxPen = -1e9, contactX = pc.x;
+    const c = Math.cos(pc.angle), s2 = Math.sin(pc.angle);
+    for (let k = 0; k < 12; k++) {
+      const px = Math.round(2 + k * (PXW - 4) / 11);
+      // cherche le pixel bas de cette colonne dans le canvas restant
+      // (on utilise la géométrie du sprite d'origine : bas = PXH-1 sauf trous)
+      let py = PXH - 1;
+      // avance vers le haut tant que transparent à cette colonne (approx via cache)
+      // pour la vitesse on suppose le bas plein sauf fantôme : on ajuste d'un cran
+      const dx = (px - PXW / 2 + 0.5) * pc.sx, dy = (py - PXH / 2 + 0.5) * pc.sy;
+      const wx = pc.x + dx * c - dy * s2, wy = pc.y + dx * s2 + dy * c;
+      const surf = sableSolY(wx);
+      const pen = wy - surf;
+      if (pen > maxPen) { maxPen = pen; contactX = wx; }
+    }
+    return { pen: maxPen, x: contactX };
+  }
+  function petitPuffContact(x, surfY, force, pal) {
+    const n = Math.round(3 + force * 1.4);
+    const couls = (pal && pal.length) ? pal : SABLE_COULS;
+    for (let i = 0; i < n; i++) {
+      const sombre = Math.random() < 0.45;
+      particules.push({ type: sombre ? "poudre" : "sable", x: x + (Math.random() - 0.5) * 14, y: surfY - 2 - Math.random() * 5,
+        vx: (Math.random() - 0.5) * 2.6, vy: -0.8 - Math.random() * (1 + force * 0.6),
+        vie: 110 + Math.random() * 90, vieMax: 200,
+        coul: sombre ? POUDRE_COULS[(Math.random() * POUDRE_COULS.length) | 0] : couls[(Math.random() * couls.length) | 0],
+        taille: 1.8 + Math.random() * 2.2, grav: sombre ? 0.06 : 0.30, rebond: 0.32, friction: 0.72, brule: sombre, trainee: sombre && Math.random() < 0.5 });
+    }
+  }
+  // atterrissage doux : pas d'explosion — petit nuage aux couleurs du pain + légère marque.
+  // La dune naît ensuite des pixels du pain qui deviennent poudre.
+  function atterrissageDoux(x, surfY) {
+    petitPuffContact(x, surfY, 1.2, painCorps && painCorps.palette);
+    const e = Math.max(0.8, K);
+    tachesBrulure.push({ x: Math.max(0, x - 26 * e), w: 52 * e, alpha: 0.45 });
+    if (tachesBrulure.length > 6) tachesBrulure.shift();
+    lueurBraise = Math.max(lueurBraise, 45);
+    try { SFX.atterri(); } catch (e2) {}
+  }
+  // DESTRUCTION : le pain éclate en morceaux (cellules 6x6 du sprite), chacun avec
+  // sa vraie physique (vitesse, rotation, rebonds sur la dune). Les morceaux posés
+  // fondent ensuite en poussière. Couleurs = pré-hit, pour tous les skins.
+  function fracturerPain(pc) {
+    morceaux = [];
+    const CELL = 6;
+    const impactV = Math.min(11, Math.abs(pc.vy));
+    const c = Math.cos(pc.angle), s2 = Math.sin(pc.angle);
+    for (let gy = 0; gy < PXH; gy += CELL) {
+      for (let gx = 0; gx < PXW; gx += CELL) {
+        const cw = Math.min(CELL, PXW - gx), ch = Math.min(CELL, PXH - gy);
+        const cv = document.createElement("canvas");
+        cv.width = cw; cv.height = ch;
+        const gg = cv.getContext("2d");
+        gg.drawImage(pc.canvas, gx, gy, cw, ch, 0, 0, cw, ch);
+        let pix = [];
+        try {
+          const dd = gg.getImageData(0, 0, cw, ch).data;
+          for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+            const i = (y * cw + x) * 4;
+            if (dd[i + 3] > 12) pix.push({ x, y, r: dd[i], g: dd[i + 1], b: dd[i + 2] });
+          }
+        } catch (e) { pix = []; }
+        if (!pix.length) continue;
+        let ar = 0, ag = 0, ab = 0;
+        for (const p of pix) { ar += p.r; ag += p.g; ab += p.b; }
+        ar = Math.round(ar / pix.length); ag = Math.round(ag / pix.length); ab = Math.round(ab / pix.length);
+        const lx = (gx + cw / 2 - PXW / 2) * pc.sx, ly = (gy + ch / 2 - PXH / 2) * pc.sy;
+        const wx = pc.x + lx * c - ly * s2, wy = pc.y + lx * s2 + ly * c;
+        let dx = wx - pc.x, dy = wy - pc.y;
+        const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+        const fl = 1.5 + Math.random() * 2.5 + impactV * 0.25;
+        morceaux.push({
+          x: wx, y: wy,
+          vx: pc.vx * 0.5 + dx * fl + (Math.random() - 0.5) * 2,
+          vy: pc.vy * 0.35 + dy * fl - 1.5 - Math.random() * 2,
+          angle: pc.angle + (Math.random() - 0.5) * 0.6,
+          va: (Math.random() < 0.5 ? -1 : 1) * (0.12 + Math.random() * 0.3),
+          sx: pc.sx, sy: pc.sy, cw, ch,
+          canvas: cv, ctx: gg, pixels: pix, idx: 0, reste: pix.length, total: Math.max(1, pix.length),
+          noir: pc.noir || 0,
+          coul: "rgb(" + ar + "," + ag + "," + ab + ")",
+          bounces: 0, still: 0, crumble: false
+        });
+      }
+    }
+    painCorps = null; painDetruit = true;
+    mortChute = false; mortPanelTimer = 260;
+    tFrac = performance.now();
+  }
+  // un morceau posé détache ses pixels -> poussière physique (meurt et disparaît)
+  function emietterMorceau(m, k) {
+    if (!m || m.idx >= m.pixels.length) return 0;
+    let n = 0;
+    const cb = Math.cos(m.angle), sb = Math.sin(m.angle);
+    for (let tt = 0; tt < k && m.idx < m.pixels.length; tt++) {
+      const p = m.pixels[m.idx++];
+      m.reste--;
+      m.ctx.clearRect(p.x, p.y, 1, 1);
+      const dx = (p.x - m.cw / 2 + 0.5) * m.sx, dy = (p.y - m.ch / 2 + 0.5) * m.sy;
+      const wx = m.x + dx * cb - dy * sb, wy = m.y + dx * sb + dy * cb;
+      const nk = 0.5 + Math.random() * 0.3 + m.noir * 0.2;
+      const R = Math.round(p.r * (1 - nk) + 13 * nk), G = Math.round(p.g * (1 - nk) + 10 * nk), B = Math.round(p.b * (1 - nk) + 6 * nk);
+      const sombre = (R + G + B) < 120 || Math.random() < 0.55;
+      if (sombre) {
+        particules.push({ type: "poudre",
+          x: wx + (Math.random() - 0.5) * 2, y: wy + (Math.random() - 0.5) * 2,
+          vx: m.vx * 0.25 + (Math.random() - 0.5) * 2.2, vy: m.vy * 0.15 - 0.5 - Math.random() * 1.8,
+          vie: 120 + Math.random() * 100, vieMax: 220,
+          coul: "rgb(" + R + "," + G + "," + B + ")",
+          taille: 1.6 + Math.random() * 2, grav: 0.05 + Math.random() * 0.04, trainee: Math.random() < 0.4 });
+      } else {
+        particules.push({ type: "sable",
+          x: wx, y: wy,
+          vx: m.vx * 0.3 + (Math.random() - 0.5) * 2.8, vy: m.vy * 0.2 - 0.8 - Math.random() * 2.2,
+          vie: 170 + Math.random() * 130, vieMax: 300,
+          coul: "rgb(" + R + "," + G + "," + B + ")",
+          taille: 2 + Math.random() * 2.4, grav: 0.30 + Math.random() * 0.14,
+          rebond: 0.32 + Math.random() * 0.2, friction: 0.7, brule: (R + G + B) < 150 });
+      }
+      n++;
+    }
+    return n;
+  }
+  function dessinerMorceaux() {
+    if (!morceaux.length) return;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    for (const m of morceaux) {
+      ctx.save();
+      ctx.translate(m.x, m.y);
+      if (shakeT > 0) ctx.translate((Math.random() - 0.5) * shakeT * 0.4, (Math.random() - 0.5) * shakeT * 0.4);
+      ctx.rotate(m.angle);
+      if (m.total > 0 && m.reste / m.total < 0.3) ctx.globalAlpha = Math.max(0, (m.reste / m.total) / 0.3);
+      ctx.drawImage(m.canvas, -m.cw * m.sx / 2, -m.ch * m.sy / 2, m.cw * m.sx, m.ch * m.sy);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // ---------- Skins : cache + persistance (SANS ailes) ----------
+  function getSkinCanvas(s) {
+    if (!skinCache[s.id]) {
+      const c = document.createElement("canvas");
+      c.width = PXW; c.height = PXH;
+      const g = c.getContext("2d");
+      g.clearRect(0, 0, PXW, PXH);
+      (MINI_FNS[s.id] || dBaguette)(g);
+      skinCache[s.id] = c;
+    }
+    return skinCache[s.id];
+  }
+  function skinDataURL(s) {
+    if (!s._u) s._u = getSkinCanvas(s).toDataURL();
+    return s._u;
+  }
+  let skinId = "baguette";
+  try { skinId = localStorage.getItem("flappyBaguetteSkin") || "baguette"; } catch (e) {}
+  if (!SKINS.some(s => s.id === skinId)) skinId = "baguette";
+  function skinParId(id) { return SKINS.find(s => s.id === id) || SKINS[0]; }
+  // Déblocage en 2 temps : SCORE record atteint, puis RECETTE préparée en 1 partie normale.
+  let recettesOK = {};
+  try { recettesOK = JSON.parse(localStorage.getItem("flappyBaguetteRecettes") || "{}") || {}; } catch (e) { recettesOK = {}; }
+  function sauverRecettes() { try { localStorage.setItem("flappyBaguetteRecettes", JSON.stringify(recettesOK)); } catch (e) {} }
+  const ING = {
+    FARINE: { e: "🌾", nom: "FARINE" },
+    EAU: { e: "💧", nom: "EAU" },
+    SEL: { e: "🧂", nom: "SEL" },
+    LEVURE: { e: "✨", nom: "LEVURE" },
+    BEURRE: { e: "🧈", nom: "BEURRE" },
+    SUCRE: { e: "🍬", nom: "SUCRE" },
+    LAIT: { e: "🥛", nom: "LAIT" },
+    OEUF: { e: "🥚", nom: "ŒUF" },
+    CHOCOLAT: { e: "🍫", nom: "CHOCOLAT" },
+    MYRTILLE: { e: "🫐", nom: "MYRTILLE" },
+    AMANDE: { e: "🥜", nom: "AMANDE" },
+    NOIX: { e: "🌰", nom: "NOIX" },
+    POMME: { e: "🍎", nom: "POMME" },
+    MIEL: { e: "🍯", nom: "MIEL" },
+    GRAINES: { e: "🌱", nom: "GRAINES" },
+    RAISIN: { e: "🍇", nom: "RAISIN" },
+    OLIVE: { e: "🫒", nom: "OLIVE" },
+    VANILLE: { e: "🌼", nom: "VANILLE" },
+    COULEURS: { e: "🌈", nom: "COULEURS" },
+    POUDRE_OR: { e: "⭐", nom: "POUDRE D’OR" },
+  };
+  const RECETTES = {
+    "mie": { FARINE: 2, EAU: 2, SEL: 1, LEVURE: 1 },
+    "chouquette": { FARINE: 2, BEURRE: 1, SUCRE: 1, OEUF: 1 },
+    "croissant": { FARINE: 2, BEURRE: 2, SUCRE: 1 },
+    "cookie": { FARINE: 2, BEURRE: 1, CHOCOLAT: 2 },
+    "fougasse": { FARINE: 2, EAU: 2, OLIVE: 2, SEL: 1 },
+    "pain-chocolat": { FARINE: 2, BEURRE: 2, CHOCOLAT: 2 },
+    "muffin": { FARINE: 2, MYRTILLE: 3, SUCRE: 1, OEUF: 1 },
+    "macaron": { SUCRE: 2, AMANDE: 2, OEUF: 2 },
+    "pain-raisins": { FARINE: 2, RAISIN: 3, BEURRE: 1 },
+    "eclair": { FARINE: 2, CHOCOLAT: 2, OEUF: 2, LAIT: 1 },
+    "brioche": { FARINE: 3, BEURRE: 2, OEUF: 2 },
+    "donut": { FARINE: 3, SUCRE: 3, LAIT: 2, OEUF: 1 },
+    "millefeuille": { FARINE: 3, LAIT: 3, VANILLE: 2, SUCRE: 2 },
+    "pretzel": { FARINE: 3, SEL: 3, EAU: 2 },
+    "brulee": { FARINE: 3, SUCRE: 3, OEUF: 2 },
+    "paris-brest": { FARINE: 3, AMANDE: 3, BEURRE: 2, OEUF: 2 },
+    "fantome": { FARINE: 3, SUCRE: 3, LAIT: 2, VANILLE: 2 },
+    "arcenciel": { FARINE: 3, SUCRE: 3, COULEURS: 3 },
+    "or": { FARINE: 4, BEURRE: 3, POUDRE_OR: 3 },
+    "pain-epices": { FARINE: 2, MIEL: 3, OEUF: 1, SEL: 1 },
+    "pain-complet": { FARINE: 3, EAU: 3, SEL: 1, LEVURE: 2 },
+    "chausson": { FARINE: 2, POMME: 3, BEURRE: 2, SUCRE: 1 },
+    "pain-noix": { FARINE: 3, NOIX: 3, EAU: 2, SEL: 1 },
+    "pain-suisse": { FARINE: 2, SUCRE: 2, CHOCOLAT: 2, OEUF: 2 },
+    "torsade": { FARINE: 3, BEURRE: 2, SUCRE: 2 },
+    "croissant-amande": { FARINE: 2, BEURRE: 2, AMANDE: 3, SUCRE: 1 },
+    "pave-cereales": { FARINE: 3, GRAINES: 3, EAU: 2, SEL: 2 },
+    "couronne": { FARINE: 3, MIEL: 2, OEUF: 2, SUCRE: 2 },
+    "etoiles": { SUCRE: 3, VANILLE: 2, POUDRE_OR: 2, LAIT: 2 },
+    "comete": { FARINE: 3, COULEURS: 3, SUCRE: 3, LEVURE: 1 },
+    "cosmique": { FARINE: 4, COULEURS: 4, POUDRE_OR: 3, LEVURE: 2 },
+  };
+  function recettePour(s) {
+    if (!s || s.pts <= 0 || !RECETTES[s.id]) return null;
+    return Object.keys(RECETTES[s.id]).map(k => ({ ing: k, besoin: RECETTES[s.id][k] }));
+  }
+  function recetteTxt(s) {
+    const r = recettePour(s); if (!r) return "";
+    return r.map(b => b.besoin + ING[b.ing].e + " " + ING[b.ing].nom).join(" + ");
+  }
+  function recetteCourt(s) {
+    const r = recettePour(s); if (!r) return "";
+    return r.map(b => b.besoin + ING[b.ing].e).join("+");
+  }
+  function skinDebloque(s) {
+    if (s.pts <= 0) return true;
+    if (best < s.pts) return false;
+    return !!recettesOK[s.id];
+  }
+  function debloques() { return SKINS.filter(skinDebloque); }
+  // première recette à préparer : premier pain au score atteint mais pas encore cuisiné
+  function recetteCible() {
+    for (const s of SKINS) { if (s.pts > 0 && best >= s.pts && !recettesOK[s.id]) return s; }
+    return null;
+  }
+  let collecte = {}, ingredients = [], spawnT = 0, unlockT = 0, unlockSkin = null;
+  function verifierRecette() {
+    if (etat !== "jeu") return;
+    const cb = recetteCible();
+    if (!cb) return;
+    const r = recettePour(cb);
+    if (!r) return;
+    for (const b of r) { if ((collecte[b.ing] || 0) < b.besoin) return; }
+    debloquerSkin(cb);
+  }
+  function debloquerSkin(s) {
+    if (recettesOK[s.id]) return;
+    recettesOK[s.id] = true; sauverRecettes();
+    try { SFX.unlock(); } catch (e) {}
+    const CONF = ["#FF5A5A", "#FFD23D", "#7CFFB2", "#7cc4ff", "#F06292", "#FFF6E3", "#E8A33D"];
+    for (let i = 0; i < 130; i++) {
+      particules.push({ type: "confeti", x: Math.random() * W, y: -10 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 2.4, vy: 1.5 + Math.random() * 3,
+        vie: 160 + Math.random() * 100, vieMax: 260,
+        coul: CONF[(Math.random() * CONF.length) | 0],
+        taille: 3 + Math.random() * 4, grav: 0.03 + Math.random() * 0.03, swing: Math.random() * 6.28 });
+    }
+    unlockSkin = s; unlockT = 210;
+    collecte = {}; ingredients = [];
+    etat = "unlock";
+    try {
+      const im = document.getElementById("unlockImg"); if (im) im.src = skinDataURL(s);
+      const nm = document.getElementById("unlockNom"); if (nm) nm.textContent = s.nom + " · RECETTE RÉUSSIE !";
+      const wr = document.getElementById("unlockWrap"); if (wr) wr.hidden = false;
+      const card = document.getElementById("unlockCard");
+      if (card) { card.style.animation = "none"; void card.offsetWidth; card.style.animation = ""; }
+      majMenu(); majRecetteHud();
+    } catch (e) {}
+  }
+  function fermerUnlock(equiper) {
+    try {
+      if (equiper && unlockSkin) {
+        skinId = unlockSkin.id;
+        try { localStorage.setItem("flappyBaguetteSkin", skinId); } catch (e2) {}
+      }
+      document.getElementById("unlockWrap").hidden = true;
+    } catch (e) {}
+    if (etat === "unlock") { etat = "jeu"; unlockT = 0; protegerReprise(); }
+    try { majMenu(); renderSkins(); majRecetteHud(); } catch (e) {}
+  }
+  function majRecetteHud() {
+    try {
+      const hud = document.getElementById("recetteHud");
+      if (!hud) return;
+      const cb = recetteCible();
+      if (!cb || (etat !== "jeu" && etat !== "unlock")) { hud.style.display = "none"; return; }
+      const r = recettePour(cb);
+      if (!r) { hud.style.display = "none"; return; }
+      const parts = r.map(b2 => {
+        const got = Math.min(collecte[b2.ing] || 0, b2.besoin);
+        const okk = got >= b2.besoin;
+        return "<span class='" + (okk ? "ok'>" : "'>") + (okk ? "✓ " : "") + ING[b2.ing].e + " " + got + "/" + b2.besoin + "</span>";
+      });
+      hud.innerHTML = "🍳 <b>" + cb.nom + "</b><br>" + parts.join(" · ");
+      hud.style.display = "block";
+    } catch (e) {}
+  }
+
+  // ---------- Vies : 3 coups, le pain noircit à chaque touche ----------
+  const degatCache = {};
+  function skinDegat(s, niveau) {
+    const key = s.id + ":" + niveau;
+    if (!degatCache[key]) {
+      const base = getSkinCanvas(s);
+      const c = document.createElement("canvas");
+      c.width = PXW; c.height = PXH;
+      const g = c.getContext("2d");
+      g.drawImage(base, 0, 0);
+      // carbonisation progressive : voile + mouchetis + craquelures braise
+      g.globalCompositeOperation = "source-atop";
+      g.fillStyle = niveau >= 2 ? "rgba(10,5,0,0.62)" : "rgba(20,10,0,0.30)";
+      g.fillRect(0, 0, PXW, PXH);
+      // garder la transparence du sprite pour le grain
+      g.globalCompositeOperation = "source-over";
+      const img = g.getImageData(0, 0, PXW, PXH);
+      const d = img.data;
+      let seed = 1234 + niveau * 777 + s.id.length * 131;
+      const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+      for (let y = 0; y < PXH; y++) for (let x = 0; x < PXW; x++) {
+        const i = (y * PXW + x) * 4;
+        if (d[i + 3] === 0) continue;
+        const r = rnd();
+        const speck = niveau >= 2 ? 0.42 : 0.18;
+        if (r < speck) { d[i] = 12 + r * 30; d[i + 1] = 8 + r * 18; d[i + 2] = 4 + r * 10; }
+        else if (niveau >= 2 && r < speck + 0.10) { d[i] = 200 + r * 55; d[i + 1] = 90 + r * 60; d[i + 2] = 20; } // point braise
+        else { d[i] = Math.max(8, d[i] * (niveau >= 2 ? 0.35 : 0.72)); d[i + 1] = Math.max(5, d[i + 1] * (niveau >= 2 ? 0.30 : 0.68)); d[i + 2] = Math.max(3, d[i + 2] * (niveau >= 2 ? 0.28 : 0.65)); }
+      }
+      g.putImageData(img, 0, 0);
+      if (niveau >= 2) {
+        // craquelures incandescentes
+        g.fillStyle = "#ff9a3d";
+        const cracks = [[12, 12, 5, 1], [20, 14, 4, 1], [15, 10, 1, 4]];
+        for (const cr of cracks) g.fillRect(cr[0], cr[1], cr[2], cr[3]);
+        g.fillStyle = "#ffd23d";
+        g.fillRect(13, 12, 3, 1); g.fillRect(21, 14, 2, 1);
+      }
+      degatCache[key] = c;
+    }
+    return degatCache[key];
+  }
+  function majVies() {
+    const el = document.getElementById("viesEl");
+    if (!el) return;
+    el.innerHTML = "";
+    for (let i = 0; i < 3; i++) {
+      const sp = document.createElement("span");
+      sp.className = "pip" + (i < vies ? "" : " perdue");
+      sp.textContent = "★";
+      el.append(sp);
+    }
+  }
+  function prochainSkin() { return SKINS.find(s => !skinDebloque(s)) || null; }
+
+  function majMenu() {
+    menuBestEl.textContent = best;
+    menuUnlockEl.textContent = debloques().length + "/" + SKINS.length;
+    skinBestEl.textContent = best;
+    const s = skinParId(skinId);
+    const ok = skinDebloque(s);
+    menuSkinImg.src = skinDataURL(s);
+    menuSkinImg.alt = s.nom;
+    menuSkinFrame.classList.toggle("locked", !ok);
+    menuSkinNom.textContent = ok ? s.nom : s.nom + " · 🔒 " + s.pts + " PTS";
+    const nx = prochainSkin();
+    const rt = document.getElementById("menuRecetteTxt");
+    if (!nx) {
+      menuNextTxt.textContent = "★ TOUT DÉBLOQUÉ, LÉGENDE ! ★"; unlockFill.style.width = "100%";
+      if (rt) { rt.className = ""; rt.innerHTML = "★ TOUS LES PAINS SONT À TOI, CHEF ! ★"; }
+    } else if (best < nx.pts) {
+      const manque = Math.max(0, nx.pts - best);
+      menuNextTxt.textContent = "PROCHAIN : " + nx.nom + " · " + manque + " PTS MANQUANTS";
+      unlockFill.style.width = Math.min(100, Math.round(best / nx.pts * 100)) + "%";
+      if (rt) { rt.className = ""; rt.innerHTML = "PUIS RECETTE : <b>" + recetteTxt(nx) + "</b> EN 1 PARTIE"; }
+    } else {
+      const r = recettePour(nx);
+      menuNextTxt.textContent = "🍳 À PRÉPARER : " + nx.nom;
+      unlockFill.style.width = "100%";
+      if (rt) { rt.className = "prete"; rt.innerHTML = "★ RECETTE PRÊTE ★<br>RAMASSE <b>" + recetteTxt(nx) + "</b> EN VOLANT POUR LE DÉBLOQUER !"; }
+    }
+  }
+
+  function renderSkins() {
+    skinBestEl.textContent = best;
+    skinGrid.innerHTML = "";
+    for (const s of SKINS) {
+      const ok = skinDebloque(s);
+      const scoreOK = best >= s.pts;
+      const card = document.createElement("div");
+      card.className = "skinCardX" + (ok ? "" : " verrouille") + (skinId === s.id ? " equipe" : "") + ((!ok && scoreOK) ? " apreparer" : "");
+      const img = document.createElement("img");
+      img.src = skinDataURL(s); img.alt = s.nom;
+      const nom = document.createElement("div");
+      nom.className = "skinNomX px"; nom.textContent = s.nom;
+      const pts = document.createElement("div");
+      pts.className = "skinPts px";
+      pts.textContent = s.pts === 0 ? "DÉPART" : s.pts + " PTS";
+      card.append(img, nom, pts);
+      const r = recettePour(s);
+      if (r && !ok) {
+        const rl = document.createElement("div");
+        rl.className = "recetteLine px";
+        rl.textContent = (scoreOK ? "🍳 " : "🍳 SCORE + ") + recetteCourt(s) + " EN VOL";
+        card.append(rl);
+      }
+      if (!ok && !scoreOK) {
+        const pr = document.createElement("div");
+        pr.className = "progMini"; const fill = document.createElement("i");
+        fill.style.width = Math.min(100, Math.round(best / s.pts * 100)) + "%";
+        pr.append(fill); card.append(pr);
+      }
+      const btn = document.createElement("button");
+      if (skinId === s.id) {
+        btn.textContent = "★ ÉQUIPÉ"; btn.disabled = true; btn.className = "btn small green";
+        const star = document.createElement("div"); star.className = "starEl px"; star.textContent = "★";
+        card.append(star);
+      } else if (ok) {
+        btn.textContent = "CHOISIR"; btn.className = "btn small";
+        btn.addEventListener("click", (ev) => {
+          ev.stopPropagation(); SFX.click();
+          skinId = s.id;
+          try { localStorage.setItem("flappyBaguetteSkin", s.id); } catch (e) {}
+          renderSkins(); majMenu();
+        });
+      } else if (scoreOK) {
+        btn.textContent = "🍳 CUISINER"; btn.className = "btn small brown";
+        btn.addEventListener("click", (ev) => { ev.stopPropagation(); SFX.click(); demarrer(); });
+      } else {
+        btn.textContent = "🔒 " + s.pts + " PTS"; btn.disabled = true; btn.className = "btn small ghost";
+      }
+      card.append(btn);
+      if (ok && skinId !== s.id) card.addEventListener("click", () => {
+        SFX.select(); skinId = s.id;
+        try { localStorage.setItem("flappyBaguetteSkin", s.id); } catch (e) {}
+        renderSkins(); majMenu();
+      });
+      skinGrid.append(card);
+    }
+  }
+
+  function cyclerSkin(dir) {
+    const unlocked = debloques();
+    if (!unlocked.length) return;
+    let i = unlocked.findIndex(s => s.id === skinId);
+    if (i < 0) i = 0;
+    i = (i + dir + unlocked.length) % unlocked.length;
+    skinId = unlocked[i].id;
+    try { localStorage.setItem("flappyBaguetteSkin", skinId); } catch (e) {}
+    SFX.select(); majMenu();
+  }
+
+  // ---------- Sauvegarde : code unique illisible, téléchargeable ----------
+  function saveHash(s) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return ("0000000" + h.toString(16)).slice(-8);
+  }
+  function exporterSave() {
+    const o = { v: 1, best: best, skin: skinId, rec: recettesOK, ts: Date.now() };
+    const j = JSON.stringify(o);
+    const raw = "FB1." + saveHash(j + "::baguette") + "." + btoa(unescape(encodeURIComponent(j)));
+    const key = "boulangerie8bit!";
+    let x = "";
+    for (let i = 0; i < raw.length; i++) x += String.fromCharCode(raw.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+    return btoa(x).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function decoderSave(code) {
+    try {
+      let s = String(code || "").trim().replace(/-/g, "+").replace(/_/g, "/");
+      if (!s) return { err: "CODE VIDE" };
+      while (s.length % 4) s += "=";
+      const key = "boulangerie8bit!";
+      const bin = atob(s);
+      let raw = "";
+      for (let i = 0; i < bin.length; i++) raw += String.fromCharCode(bin.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+      const m = /^FB1\.([0-9a-f]{8})\.(.+)$/.exec(raw);
+      if (!m) return { err: "FORMAT INVALIDE" };
+      const j = decodeURIComponent(escape(atob(m[2])));
+      if (saveHash(j + "::baguette") !== m[1]) return { err: "CODE CORROMPU OU MODIFIÉ" };
+      const o = JSON.parse(j);
+      if (!o || o.v !== 1 || typeof o.best !== "number") return { err: "SAUVEGARDE ILLISIBLE" };
+      return { ok: o };
+    } catch (e) { return { err: "CODE INVALIDE" }; }
+  }
+  let saveEnAttente = null;
+  function ficheSave(o) {
+    const nb = SKINS.filter(s => s.pts <= 0 || (o.best >= s.pts && o.rec && o.rec[s.id])).length;
+    const sk = SKINS.find(s => s.id === o.skin);
+    const d = o.ts ? new Date(o.ts) : null;
+    return "RECORD " + o.best + " · " + nb + "/" + SKINS.length + " PAINS<br>PAIN ÉQUIPÉ : " + (sk ? sk.nom : "?") + (d ? "<br>SAUVEGARDÉ LE " + d.toLocaleDateString("fr-FR") : "");
+  }
+  function ouvrirSave() {
+    SFX.click();
+    const ta = document.getElementById("saveCodeEl");
+    try { ta.value = exporterSave(); } catch (e) { ta.value = ""; }
+    const f = document.getElementById("saveFiche"); f.className = "px"; f.style.display = "none"; f.innerHTML = "";
+    document.getElementById("saveOkBtn").hidden = true;
+    saveEnAttente = null;
+    document.getElementById("saveWrap").hidden = false;
+  }
+  function fermerSave() { SFX.click(); document.getElementById("saveWrap").hidden = true; saveEnAttente = null; }
+  function telechargerSave() {
+    try {
+      SFX.select();
+      const code = document.getElementById("saveCodeEl").value || exporterSave();
+      const blob = new Blob([code], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "flappy-baguette-sauvegarde.txt";
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      showToast("FICHIER TÉLÉCHARGÉ !", 1800);
+    } catch (e) { showToast("TÉLÉCHARGEMENT IMPOSSIBLE", 2000); }
+  }
+  function copierSave() {
+    try {
+      const ta = document.getElementById("saveCodeEl");
+      ta.select();
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value);
+      else document.execCommand("copy");
+      SFX.select(); showToast("CODE COPIÉ !", 1500);
+    } catch (e) { showToast("COPIE IMPOSSIBLE", 2000); }
+  }
+  function verifierCodeSave() {
+    SFX.click();
+    const f = document.getElementById("saveFiche");
+    const r = decoderSave(document.getElementById("saveCodeEl").value);
+    if (r.err) {
+      f.className = "px ko"; f.style.display = "block";
+      f.innerHTML = "⛔ " + r.err + " — CE N'EST PAS UNE SAUVEGARDE À TOI.";
+      document.getElementById("saveOkBtn").hidden = true;
+      saveEnAttente = null; SFX.nope();
+    } else {
+      f.className = "px ok"; f.style.display = "block";
+      f.innerHTML = "✅ OUI, C'EST BIEN TA SAUVEGARDE :<br>" + ficheSave(r.ok);
+      document.getElementById("saveOkBtn").hidden = false;
+      saveEnAttente = r.ok; SFX.good();
+    }
+  }
+  function confirmerChargerSave() {
+    if (!saveEnAttente) return;
+    SFX.unlock();
+    best = Math.max(0, Math.min(9999, saveEnAttente.best | 0));
+    try { localStorage.setItem("flappyBaguetteBest", String(best)); } catch (e) {}
+    bestEl.textContent = best;
+    if (SKINS.some(s => s.id === saveEnAttente.skin)) {
+      skinId = saveEnAttente.skin;
+      try { localStorage.setItem("flappyBaguetteSkin", skinId); } catch (e) {}
+    }
+    recettesOK = {};
+    if (saveEnAttente.rec) for (const s of SKINS) if (saveEnAttente.rec[s.id]) recettesOK[s.id] = true;
+    sauverRecettes();
+    try { document.getElementById("saveWrap").hidden = true; } catch (e) {}
+    saveEnAttente = null;
+    try { renderSkins(); } catch (e) {}
+    majMenu();
+    showToast("SAUVEGARDE CHARGÉE, À TOI CHEF !", 2200);
+  }
+  // ---------- Navigation ----------
+  function allerMenu() {
+    reset();
+    etat = "menu";
+    try { document.getElementById("unlockWrap").hidden = true; } catch (e) {}
+    try { document.getElementById("recetteHud").style.display = "none"; } catch (e) {}
+    majMenu();
+    menuEl.hidden = false;
+    skinEl.hidden = true;
+    finWrap.hidden = true;
+    pauseWrap.hidden = true;
+    topBar.style.display = "none";
+    toastEl.style.display = "none";
+    quizBannerEl.style.display = "none";
+  }
+  function ouvrirSkins() {
+    etat = "skins";
+    SFX.click();
+    renderSkins();
+    menuEl.hidden = true;
+    skinEl.hidden = false;
+  }
+  function reset() {
+    collecte = {}; ingredients = []; spawnT = 90; unlockT = 0; unlockSkin = null;
+    try { document.getElementById("unlockWrap").hidden = true; } catch (e) {}
+    bird.x = Math.round(W * 0.27);
+    bird.y = H / 2 - 60; bird.v = 0;
+    pipes = []; frame = 0; score = 0; vitesse = VITESSE_BASE;
+    particules = []; flottants = []; lastBi = 0;
+    tuyauxDepuisQuiz = 0; mortRaison = ""; bonneReponseFlash = 0; mauvaisFlash = 0; shakeT = 0;
+    vies = 3; iframes = 0; mortChute = false; mortAngle = 0; mortPanelTimer = 0; recordBattut = false;
+    painCorps = null; painDetruit = false; morceaux = [];
+    initSable();
+    scoreEl.textContent = "0";
+    majVies();
+    biomeEl.textContent = BIOMES[0].nom;
+    quizBannerEl.style.display = "none";
+    finWrap.hidden = true;
+    pauseWrap.hidden = true;
+    showToast("CLIQUE / ESPACE / TACTILE POUR VOLER !");
+    majRecetteHud();
+  }
+  function demarrer() {
+    reset();
+    etat = "jeu";
+    menuEl.hidden = true;
+    skinEl.hidden = true;
+    finWrap.hidden = true;
+    pauseWrap.hidden = true;
+    topBar.style.display = "flex";
+    showToast("VOLE, BAGUETTE, VOLE !", 1500);
+    majRecetteHud();
+  }
+  function medalPour(s) {
+    if (s >= 40) return ["🏆", "LÉGENDE DU FOURNIL"];
+    if (s >= 30) return ["🥇", "MÉDAILLE D'OR"];
+    if (s >= 20) return ["🥈", "MÉDAILLE D'ARGENT"];
+    if (s >= 10) return ["🥉", "MÉDAILLE DE BRONZE"];
+    return ["★", "MIE DE PAIN"];
+  }
+  function perdreVie(cause) {
+    if (etat !== "jeu" || iframes > 0) return;
+    vies--; majVies();
+    iframes = 100; shakeT = 14;
+    // burn : le pain prend un coup de chaud, crache miettes + braises + fumée
+    petiteBrulure(bird.x, bird.y, 3 - vies);
+    lueurBraise = Math.max(lueurBraise, 30 + (3 - vies) * 18);
+    if (vies <= 0) { commencerChute(cause); return; }
+    bird.v = FLAP * 0.75;
+    SFX.hit();
+    // petit nuage de sable soulevé à chaque touche (le four crache de la poussière)
+    for (let i = 0; i < 14; i++) {
+      particules.push({ type: "sable", x: bird.x + (Math.random() - 0.5) * 16, y: bird.y,
+        vx: -1 - Math.random() * 3, vy: -1 - Math.random() * 3,
+        vie: 70 + Math.random() * 60, vieMax: 130,
+        coul: Math.random() < 0.5 ? "#C98F4B" : "#2a1a08",
+        taille: 2 + Math.random() * 2.5, grav: 0.3, rebond: 0.3, friction: 0.75, brule: Math.random() < 0.5 });
+    }
+    showToast(cause + " · -1 VIE !", 1800);
+  }
+  function commencerChute(cause) {
+    etat = "mort";
+    mortRaison = cause;
+    mortTimer = frame;
+    mortChute = true; mortAngle = 0; mortPanelTimer = 0;
+    bird.v = -5.5;
+    try { initPainCorps(); } catch (e) { painCorps = null; }
+    if (painCorps) { bird.x = painCorps.x; bird.y = painCorps.y; }
+    mauvaisFlash = 18; shakeT = 8; flashMort = 0; lueurBraise = 70;
+    // le pain s'embrase en tombant : gerbe initiale
+    for (let i = 0; i < 26; i++) {
+      particules.push({ type: i % 3 === 0 ? "braise" : "flamme",
+        x: bird.x + (Math.random() - 0.5) * 18, y: bird.y + (Math.random() - 0.5) * 12,
+        vx: (Math.random() - 0.5) * 4, vy: -1 - Math.random() * 3,
+        vie: 26 + Math.random() * 30, vieMax: 56,
+        coul: ["#fff3a0", "#ffd23d", "#ff9a3d", "#ff5a1e"][(Math.random() * 4) | 0],
+        taille: 5 + Math.random() * 10, grav: -0.04 });
+    }
+    recordBattut = score > best;
+    if (recordBattut) {
+      best = score;
+      try { localStorage.setItem("flappyBaguetteBest", String(best)); } catch (e) {}
+      bestEl.textContent = best;
+    }
+    SFX.hit(); setTimeout(() => SFX.over(), 220);
+    hideToast();
+  }
+
+  function afficherPanelMort() {
+    const m = medalPour(score);
+    medalEl.textContent = m[0]; medalTxt.textContent = m[1];
+    finScoreEl.textContent = score;
+    finBestEl.textContent = best;
+    finRaison.textContent = mortRaison;
+    recordBadge.classList.toggle("on", recordBattut);
+    if (recordBattut) SFX.unlock();
+    finWrap.hidden = false;
+  }
+  function protegerReprise() { try { bird.v = FLAP * 0.75; iframes = Math.max(iframes, 90); } catch (e) {} }
+  function voler() {
+    const swEl = document.getElementById("saveWrap");
+    if (swEl && !swEl.hidden) return; // écran SAUVEGARDE ouvert : le jeu derrière ne bouge pas
+    ac();
+    if (etat === "menu") { SFX.flap(); demarrer(); bird.v = FLAP; return; }
+    if (etat === "skins") return;
+    if (etat === "unlock") return;
+    if (etat === "pause") return;
+    if (etat === "jeu") { bird.v = FLAP; SFX.flap(); pepites(bird.x - 20, bird.y + 8, 3, "#D9A05B"); return; }
+    if (etat === "mort" && !mortChute && !finWrap.hidden && frame - mortTimer > 50) { SFX.click(); demarrer(); }
+  }
+  function togglePause() {
+    if (etat === "jeu") { etat = "pause"; pauseWrap.hidden = false; SFX.click(); }
+    else if (etat === "pause") { etat = "jeu"; pauseWrap.hidden = true; SFX.click(); }
+  }
+
+  // ---------- Tuyaux ----------
+  function spawnTuyau() {
+    const KS = Math.max(0.8, K);
+    const LARGEUR = Math.round(72 * KS);
+    const jouable = H - FLOOR_H;
+    const estQuiz = tuyauxDepuisQuiz >= 3;
+    if (estQuiz) {
+      const nq = nextQuiz();
+      const hautH = Math.round(jouable * 0.32), basH = Math.round(jouable * 0.32);
+      const murBas = H - FLOOR_H - basH;
+      pipes.push({
+        type: "quiz", x: W + 130, w: LARGEUR,
+        hautH, murBas,
+        question: nq[0], choixHaut: nq[1][0], choixBas: nq[1][1], bonne: nq[2],
+        passed: false
+      });
+      tuyauxDepuisQuiz = 0;
+    } else {
+      const gapH = Math.round(Math.max(140 * KS, jouable * 0.36));
+      const marge = Math.round(jouable * 0.10);
+      const gapY = marge + Math.random() * Math.max(10, jouable - gapH - marge * 2);
+      pipes.push({ type: "normal", x: W + 10, w: LARGEUR, gapY, gapH, passed: false });
+      tuyauxDepuisQuiz++;
+    }
+  }
+
+  // ---------- Entrées ----------
+  window.addEventListener("keydown", (e) => {
+    const tagNom = (e.target && e.target.tagName) || "";
+    if (tagNom === "TEXTAREA" || tagNom === "INPUT") {
+      if (e.code === "Escape") fermerSave();
+      return; // taper un code dans la sauvegarde ne doit jamais faire voler le pain
+    }
+    if (e.code === "Escape") { const sw2 = document.getElementById("saveWrap"); if (sw2 && !sw2.hidden) fermerSave(); }
+    if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") { e.preventDefault(); voler(); }
+    if (e.code === "Enter" && etat === "mort") voler();
+    if (e.code === "KeyF") toggleFullscreen();
+    if (e.code === "KeyM") { muted = !muted; try { localStorage.setItem("fb_mute", muted ? "1" : "0"); } catch (ee) {} majSoundBtn(); }
+    if (e.code === "KeyP") togglePause();
+  });
+  $("wrapEl").addEventListener("pointerdown", (e) => {
+    if (e.target.closest("#saveWrap")) {
+      if (e.target.id === "saveWrap") fermerSave(); // clic sur le fond sombre = fermer
+      return; // jamais de vol pendant que la sauvegarde est ouverte
+    }
+    if (e.target.closest("button") || e.target.closest("#skinGrid") || e.target.closest(".panel")) return;
+    e.preventDefault(); voler();
+  });
+  $("rejouerBtn").addEventListener("click", () => { SFX.click(); demarrer(); });
+  $("menuBtn").addEventListener("click", () => { SFX.click(); allerMenu(); });
+  $("jouerBtn").addEventListener("click", () => { SFX.click(); demarrer(); bird.v = FLAP; });
+  $("skinsBtn").addEventListener("click", ouvrirSkins);
+  $("skinRetourBtn").addEventListener("click", () => { SFX.click(); allerMenu(); });
+  $("sauverBtn").addEventListener("click", ouvrirSave);
+  $("chargerBtn").addEventListener("click", () => { ouvrirSave(); try { document.getElementById("saveCodeEl").value = ""; document.getElementById("saveCodeEl").focus(); } catch (e) {} });
+  $("saveDlBtn").addEventListener("click", telechargerSave);
+  $("saveCopyBtn").addEventListener("click", copierSave);
+  $("saveLoadBtn").addEventListener("click", verifierCodeSave);
+  $("saveOkBtn").addEventListener("click", confirmerChargerSave);
+  $("saveFermerBtn").addEventListener("click", fermerSave);
+  $("saveFileBtn").addEventListener("click", () => { SFX.click(); try { document.getElementById("saveFileEl").click(); } catch (e) {} });
+  $("saveFileEl").addEventListener("change", (ev) => {
+    try {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => { try { document.getElementById("saveCodeEl").value = String(rd.result || ""); } catch (e) {} verifierCodeSave(); };
+      rd.readAsText(f);
+    } catch (e) {}
+  });
+  $("unlockEquiperBtn").addEventListener("click", () => { SFX.click(); fermerUnlock(true); });
+  $("unlockSuiteBtn").addEventListener("click", () => { SFX.click(); fermerUnlock(false); });
+  $("prevSkinBtn").addEventListener("click", (e) => { e.stopPropagation(); cyclerSkin(-1); });
+  $("nextSkinBtn").addEventListener("click", (e) => { e.stopPropagation(); cyclerSkin(1); });
+  $("pauseBtn").addEventListener("click", (e) => { e.stopPropagation(); togglePause(); });
+  $("reprendreBtn").addEventListener("click", togglePause);
+  $("pauseMenuBtn").addEventListener("click", () => allerMenu());
+  $("soundBtn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    muted = !muted;
+    try { localStorage.setItem("fb_mute", muted ? "1" : "0"); } catch (ee) {}
+    majSoundBtn(); if (!muted) SFX.click();
+  });
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch (e) { showToast("PLEIN ÉCRAN NON AUTORISÉ — LE JEU REMPLIT DÉJÀ LA FENÊTRE !", 2500); }
+  }
+  $("fsBtn").addEventListener("click", (e) => { e.stopPropagation(); toggleFullscreen(); });
+  canvas.addEventListener("dblclick", (e) => { e.preventDefault(); toggleFullscreen(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && etat === "jeu") togglePause(); });
+
+  function cercleToucheRect(cx, cy, r, rx, ry, rw, rh) {
+    const px = Math.max(rx, Math.min(cx, rx + rw));
+    const py = Math.max(ry, Math.min(cy, ry + rh));
+    const dx = cx - px, dy = cy - py;
+    return dx * dx + dy * dy < r * r;
+  }
+
+  function update() {
+    frame++;
+    if (toastTimer > 0) { toastTimer--; if (toastTimer === 0) hideToast(); }
+    if ((frame & 7) === 0 && (etat === "jeu" || etat === "menu" || etat === "skins")) { try { musiqueTick(); } catch (e) {} }
+    if (shakeT > 0) shakeT--;
+    if (iframes > 0) iframes--;
+    if (bonneReponseFlash > 0) bonneReponseFlash--;
+    if (mauvaisFlash > 0) mauvaisFlash--;
+    if (flashMort > 0) flashMort--;
+    if (lueurBraise > 0) lueurBraise--;
+    solX = (solX + (etat === "jeu" ? vitesse : 0)) % 40;
+    // --- physique réaliste : sable balistique + tas, poudre flottante, braises, fumée ---
+    {
+      const solY = H - FLOOR_H;
+      const vent = Math.sin(frame * 0.02) * 0.05;
+      for (const q of particules) {
+        q.vie--;
+        if (q.type === "sable") {
+          q.vy += q.grav;
+          q.vx *= 0.992; q.vx += vent * 0.2;
+          // traînée : friction air légère
+          q.x += q.vx; q.y += q.vy;
+          const sy = H - FLOOR_H - (sableH[Math.max(0, Math.min(sableCols - 1, Math.round(q.x / SABLE_PAS)))] || 0);
+          if (q.y >= sy) {
+            q.y = sy;
+            if (Math.abs(q.vy) > 2.0 && Math.random() < 0.68) {
+              // rebond : garde une partie de l'énergie, disperse latéralement
+              q.vy = -q.vy * (q.rebond || 0.3);
+              q.vx = q.vx * (q.friction || 0.75) + (Math.random() - 0.5) * 2.2;
+              // petit puff de poussière au rebond
+              if (Math.random() < 0.06 && particules.length < 1600) {
+                particules.push({ type: "fumee", x: q.x, y: sy - 2, vx: (Math.random() - 0.5) * 0.8, vy: -0.5 - Math.random() * 0.6,
+                  vie: 30 + Math.random() * 25, vieMax: 55, coul: "rgba(190,160,120,", taille: 3 + Math.random() * 3.5, grav: -0.01 });
+              }
+            } else if (Math.abs(q.vx) > 0.6 && Math.random() < 0.6) {
+              // roulement sur le tas
+              q.vy = 0; q.vx *= 0.86; q.x += q.vx;
+              if (Math.random() < 0.10) { deposerSable(q.x, (q.taille || 3) * 0.6); q.vie = Math.min(q.vie, 60); }
+            } else {
+              // dépose définitive -> grossit le tas
+              deposerSable(q.x, q.taille || 3);
+              q.vie = 0;
+            }
+          }
+          // les grains hors écran meurent
+          if (q.x < -30 || q.x > W + 30) q.vie = 0;
+        } else if (q.type === "poudre") {
+          q.vy += q.grav;
+          q.vx *= 0.985; q.vx += vent * 0.4 + Math.sin((frame + q.vie) * 0.08) * 0.05;
+          q.vy *= 0.985;
+          q.x += q.vx; q.y += q.vy;
+          const sy = sableSolY(q.x) - 1;
+          if (q.y >= sy) {
+            // la poudre noire flotte au ras du sol un moment avant de se déposer
+            if (Math.random() < 0.12) deposerSable(q.x, 1.4);
+            q.vx *= 0.94; q.vy = -0.25 - Math.random() * 0.4; q.y = sy - Math.random() * 3;
+            q.vie -= 1.2;
+          }
+        } else if (q.type === "braise") {
+          q.vy += q.grav * 0.4; q.vy -= 0.02; // pousse d'Archimède : monte par moments
+          q.vx *= 0.98; q.vx += vent;
+          q.x += q.vx + Math.sin(frame * 0.3 + q.vie) * 0.5; q.y += q.vy;
+          if (q.y >= H - FLOOR_H - 2) { q.y = H - FLOOR_H - 2; q.vy = -Math.abs(q.vy) * 0.4; q.vx *= 0.7; }
+        } else if (q.type === "fumee") {
+          q.vy += q.grav; q.vx *= 0.99; q.vx += vent * 0.6;
+          q.x += q.vx; q.y += q.vy;
+          q.taille = Math.min(11, q.taille + 0.035);
+        } else if (q.type === "flamme") {
+          q.vy += q.grav; q.x += q.vx; q.y += q.vy;
+          q.taille *= 0.965;
+        } else if (q.type === "confeti") {
+          q.vy = Math.min(5, q.vy + q.grav);
+          q.swing = (q.swing || 0) + 0.12;
+          q.x += q.vx + Math.sin(q.swing) * 1.4; q.y += q.vy;
+          if (q.y > H + 20) q.vie = 0;
+        } else {
+          q.x += q.vx; q.y += q.vy; q.vy += (q.grav ?? 0.15);
+        }
+      }
+      particules = particules.filter(q => q.vie > 0 && q.y < H + 30);
+      if (particules.length > 2000) particules.splice(0, particules.length - 2000);
+      // fontaine secondaire : le tas continue de fumer/poussiérer juste après l'impact
+      if (flashMort > 0 && particules.length < 1700 && (!painCorps || painCorps.contact)) {
+        const bx = bird.x;
+        for (let i = 0; i < 6; i++) {
+          const br = Math.random() < 0.4;
+          particules.push({ type: "sable",
+            x: bx + (Math.random() - 0.5) * 20, y: H - FLOOR_H - 8 - Math.random() * 10,
+            vx: (Math.random() - 0.5) * 3.2, vy: -2.5 - Math.random() * 4.5,
+            vie: 160 + Math.random() * 140, vieMax: 300,
+            coul: br ? POUDRE_COULS[(Math.random() * POUDRE_COULS.length) | 0] : SABLE_COULS[(Math.random() * SABLE_COULS.length) | 0],
+            taille: 2.5 + Math.random() * 3, grav: 0.30 + Math.random() * 0.14,
+            rebond: 0.35, friction: 0.72, brule: br });
+        }
+        particules.push({ type: "fumee", x: bx + (Math.random() - 0.5) * 24, y: H - FLOOR_H - 16,
+          vx: (Math.random() - 0.5) * 1.2, vy: -1.2 - Math.random(),
+          vie: 70 + Math.random() * 50, vieMax: 120, coul: "rgba(40,30,22,",
+          taille: 4 + Math.random() * 5, grav: -0.015 });
+      }
+      for (const o of ondes) { o.r += o.vr; o.vr *= 0.94; o.vie--; }
+      ondes = ondes.filter(o => o.vie > 0);
+      // le tas s'affaisse doucement vers l'angle de talus
+      if ((frame & 3) === 0) {
+        for (let c = 1; c < sableCols - 1; c++) {
+          const m = (sableH[c - 1] + sableH[c + 1]) / 2;
+          if (sableH[c] > m + 5) { const t = (sableH[c] - m - 5) * 0.16; sableH[c] -= t; sableH[c - 1] += t / 2; sableH[c + 1] += t / 2; }
+        }
+      }
+    }
+    for (const t of flottants) { t.y -= 0.7; t.vie--; }
+    flottants = flottants.filter(t => t.vie > 0);
+
+    if (etat === "unlock") {
+      unlockT--;
+      if (unlockT <= 0) {
+        try { document.getElementById("unlockWrap").hidden = true; } catch (e) {}
+        etat = "jeu";
+        protegerReprise();
+        try { majRecetteHud(); } catch (e2) {}
+      }
+    }
+    if (etat === "jeu") {
+      bird.v += GRAV;
+      if (bird.v > 8) bird.v = 8;
+      bird.y += bird.v;
+      // traînée de brûlé quand le pain est déjà entamé (vie < 3)
+      const nivDegat = 3 - vies;
+      if (nivDegat >= 1 && (frame & 1) === 0) {
+        if (nivDegat >= 2 || Math.random() < 0.5) {
+          particules.push({ type: "fumee", x: bird.x - 14, y: bird.y - 6,
+            vx: -1 - Math.random(), vy: -0.7 - Math.random() * 0.7,
+            vie: 34 + Math.random() * 22, vieMax: 56,
+            coul: "rgba(50,38,28,", taille: 3.5 + Math.random() * (nivDegat >= 2 ? 4.5 : 2.5), grav: -0.015 });
+        }
+        if (nivDegat >= 2 && Math.random() < 0.55) {
+          particules.push({ type: "braise", x: bird.x - 10, y: bird.y + 4,
+            vx: -1 - Math.random() * 2, vy: -0.5 - Math.random() * 1.6,
+            vie: 22 + Math.random() * 22, vieMax: 44,
+            coul: BRAISE_COULS[(Math.random() * BRAISE_COULS.length) | 0], taille: 1.8 + Math.random() * 2, grav: 0.07 });
+        }
+      }
+      if (bird.y + bird.r >= H - FLOOR_H) { bird.y = H - FLOOR_H - bird.r; perdreVie("SOL DU FOURNIL"); if (etat === "jeu") bird.y = H - FLOOR_H - bird.r - 6; }
+      if (bird.y - bird.r < 0) { bird.y = bird.r; bird.v = 0; }
+      updateIngredients();
+      const ESPACE = Math.round(Math.max(260 * Math.max(0.8, K), W * 0.45));
+      if (frame > 60 && (!pipes.length || pipes[pipes.length - 1].x < W - ESPACE)) spawnTuyau();
+      vitesse = Math.min(VITESSE_BASE * 1.8, VITESSE_BASE + score * 0.04 * K);
+      const bi = Math.floor(score / 10) % BIOMES.length;
+      if (bi !== lastBi && score > 0) {
+        lastBi = bi;
+        biomeEl.textContent = BIOMES[bi].nom;
+        showToast("NOUVEAU LIEU : " + BIOMES[bi].nom + " !", 2200);
+        SFX.score(); SFX.biome();
+      }
+      const colR = bird.r * 0.8;
+      for (const p of pipes) {
+        p.x -= vitesse;
+        if (p.type === "normal") {
+          if (cercleToucheRect(bird.x, bird.y, colR, p.x, 0, p.w, p.gapY) ||
+              cercleToucheRect(bird.x, bird.y, colR, p.x, p.gapY + p.gapH, p.w, H - FLOOR_H - p.gapY - p.gapH)) {
+            perdreVie("FOUR TOUCHÉ");
+          }
+          if (!p.passed && p.x + p.w < bird.x - bird.r) {
+            p.passed = true; score += 1; scoreEl.textContent = score; SFX.score();
+            flottants.push({ x: p.x, y: p.gapY - 14, txt: "+1", vie: 50 });
+            pepites(bird.x + 20, bird.y, 4, "#FFF3D6");
+          }
+        } else {
+          if (cercleToucheRect(bird.x, bird.y, colR, p.x + 2, p.hautH + 4, p.w - 4, p.murBas - p.hautH - 8)) {
+            perdreVie("CLOISON DU QUIZ");
+          }
+          if (!p.passed && p.x + p.w < bird.x - bird.r) {
+            p.passed = true;
+            const dansHaut = bird.y < p.hautH - 6;
+            const dansBas = bird.y > p.murBas + 6;
+            const choixJoueur = dansHaut ? 0 : (dansBas ? 1 : -1);
+            if (choixJoueur === -1) {
+              perdreVie("DANS LA CLOISON : VISER HAUT OU BAS");
+            } else if (choixJoueur === p.bonne) {
+              score += 2; scoreEl.textContent = score;
+              bonneReponseFlash = 70; SFX.good();
+              flottants.push({ x: bird.x, y: bird.y - 30, txt: "+2", vie: 60 });
+              pepites(bird.x, bird.y, 8, "#1E9E50");
+              showToast("BONNE RÉPONSE ! +2", 2000);
+            } else {
+              SFX.nope();
+              perdreVie("MAUVAISE RÉPONSE ! C'ÉTAIT : " + (p.bonne === 0 ? p.choixHaut + " (HAUT)" : p.choixBas + " (BAS)"));
+            }
+          }
+        }
+      }
+      pipes = pipes.filter(p => p.x + p.w > -20);
+    }
+
+    // chute mortelle : le pain tombe en tournoyant là où il a été touché
+    if (etat === "mort" && mortChute) {
+      if (painCorps) {
+        const pc = painCorps;
+        pc.age++;
+        pc.vy = Math.min(11, pc.vy + GRAV * 1.25);
+        pc.vx *= 0.996;
+        pc.x += pc.vx; pc.y += pc.vy;
+        pc.angle += pc.va; pc.va *= 0.996;
+        // bornes écran
+        if (pc.x < 20) { pc.x = 20; pc.vx = Math.abs(pc.vx) * 0.4; }
+        if (pc.x > W - 20) { pc.x = W - 20; pc.vx = -Math.abs(pc.vx) * 0.4; }
+        bird.x = pc.x; bird.y = pc.y; mortAngle = pc.angle;
+        // collision pixel-dune (12 sondes basses du sprite)
+        const col = painPenetrationDune(pc);
+        const dur = H - FLOOR_H;
+        // DESTRUCTION LIVE : au premier contact dur, le pain ÉCLATE en morceaux physiques
+        if (col.pen > 0 || pc.y + pc.h * 0.45 >= dur) {
+          if (col.pen > 0) pc.y -= col.pen;
+          else pc.y = dur - pc.h * 0.45;
+          pc.y = Math.min(pc.y, dur - 2);
+          bird.x = pc.x; bird.y = pc.y;
+          try { fracturerPain(pc); } catch (e) { painCorps = null; painDetruit = true; mortChute = false; mortPanelTimer = 120; }
+          atterrissageDoux(pc.x, sableSolY(pc.x));
+          shakeT = Math.max(shakeT, 7);
+        }
+        // fin de course : si le pain sort en bas malgré tout
+        if (pc.y > H + 60) {
+          try { fracturerPain(pc); } catch (e) { painCorps = null; painDetruit = true; mortChute = false; mortPanelTimer = 120; }
+          atterrissageDoux(Math.max(20, Math.min(W - 20, pc.x)), H - FLOOR_H);
+        }
+      } else {
+        // repli sans corps (si init a échoué) : ancienne chute simple
+        bird.v += GRAV * 1.2;
+        if (bird.v > 10) bird.v = 10;
+        bird.y += bird.v;
+        mortAngle += 0.18;
+      }
+      // traînée enflammée pendant la chute finale
+      for (let i = 0; i < 3; i++) {
+        particules.push({ type: Math.random() < 0.45 ? "braise" : "flamme",
+          x: bird.x + (Math.random() - 0.5) * 16, y: bird.y - 6 + (Math.random() - 0.5) * 10,
+          vx: (Math.random() - 0.5) * 1.6, vy: -1 - Math.random() * 2,
+          vie: 20 + Math.random() * 24, vieMax: 44,
+          coul: ["#fff3a0", "#ffd23d", "#ff9a3d", "#ff5a1e"][(Math.random() * 4) | 0],
+          taille: 5 + Math.random() * 8, grav: -0.05 });
+      }
+      if ((frame & 1) === 0) {
+        particules.push({ type: "fumee", x: bird.x, y: bird.y - 10,
+          vx: (Math.random() - 0.5) * 1.2, vy: -1.4 - Math.random(),
+          vie: 50 + Math.random() * 28, vieMax: 78, coul: "rgba(35,25,18,", taille: 4 + Math.random() * 5, grav: -0.02 });
+      }
+    }
+    // DESTRUCTION LIVE : les morceaux volent, rebondissent sur la dune, se posent,
+    // puis chacun devient poussière (pixels -> dune). La poussière meurt et disparaît.
+    if (etat === "mort" && !mortChute && morceaux.length) {
+      const dtFrac = performance.now() - tFrac;
+      if (dtFrac > 3200) for (const m of morceaux) m.crumble = true; // tout a eu le temps de se poser
+      for (let mi = morceaux.length - 1; mi >= 0; mi--) {
+        const m = morceaux[mi];
+        if (!m.crumble) {
+          m.vy = Math.min(11, m.vy + GRAV * 1.1);
+          m.vx *= 0.995;
+          m.x += m.vx; m.y += m.vy;
+          m.angle += m.va; m.va *= 0.995;
+          if (m.x < 12) { m.x = 12; m.vx = Math.abs(m.vx) * 0.4; }
+          if (m.x > W - 12) { m.x = W - 12; m.vx = -Math.abs(m.vx) * 0.4; }
+          // collision : coin le plus bas du morceau contre la dune
+          const cb = Math.cos(m.angle), sb = Math.sin(m.angle);
+          const hw = m.cw * m.sx / 2, hh = m.ch * m.sy / 2;
+          let by = -1e9, bx = m.x;
+          const coins = [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]];
+          for (const cn of coins) {
+            const wy = m.y + cn[0] * sb + cn[1] * cb;
+            if (wy > by) { by = wy; bx = m.x + cn[0] * cb - cn[1] * sb; }
+          }
+          const surf = sableSolY(bx);
+          m.age = (m.age || 0) + 1;
+          if (by > surf - 0.6) {
+            if (by > surf) m.y -= (by - surf);
+            const imp = Math.abs(m.vy);
+            if (imp > 1.6 && m.bounces < 2) {
+              m.vy = -imp * 0.38; m.vx *= 0.65; m.va *= 0.5; m.bounces++;
+              petitPuffContact(bx, surf, 0.7, [m.coul]);
+            } else {
+              m.vy = 0; m.vx *= 0.78; m.va *= 0.8;
+              if (Math.abs(m.vx) < 0.3 && Math.abs(m.va) < 0.03) m.still++;
+              else m.still = 0;
+              if (m.still > 12 || m.age > 500) m.crumble = true;
+            }
+            if (m.y > H - FLOOR_H + 20) m.y = H - FLOOR_H + 20;
+          } else m.still = 0;
+          if (m.y > H + 40) { morceaux.splice(mi, 1); continue; }
+        } else {
+          // le morceau posé fond en poussière qui retombe et nourrit la dune
+          m.noir = Math.min(1, m.noir + 0.03);
+          if ((frame & 1) === 0 && m.reste > 0) {
+            try {
+              m.ctx.save();
+              m.ctx.globalCompositeOperation = "source-atop";
+              m.ctx.fillStyle = "rgba(8,5,2,0.12)";
+              m.ctx.fillRect(0, 0, m.cw, m.ch);
+              m.ctx.restore();
+            } catch (e) {}
+          }
+          emietterMorceau(m, dtFrac > 4500 ? 10 : (2 + ((Math.random() * 2) | 0)));
+          if (m.reste <= 0) morceaux.splice(mi, 1);
+        }
+      }
+      if (dtFrac > 6500) morceaux = []; // sécurité : rien ne reste coincé
+      if (!morceaux.length && finWrap.hidden) mortPanelTimer = Math.min(mortPanelTimer, 30);
+    }
+    if (etat === "mort" && !mortChute && mortPanelTimer > 0 && finWrap.hidden) {
+      mortPanelTimer--;
+      if (mortPanelTimer === 0) afficherPanelMort();
+    }
+
+    let quizVisible = null;
+    for (const p of pipes) {
+      if (p.type === "quiz" && p.x + p.w > 0 && p.x < W + 400) { quizVisible = p; break; }
+    }
+    if (quizVisible && etat === "jeu") {
+      quizBannerEl.style.display = "block";
+      quizQEl.textContent = quizVisible.question;
+      quizHautEl.textContent = quizVisible.choixHaut;
+      quizBasEl.textContent = quizVisible.choixBas;
+    } else {
+      quizBannerEl.style.display = "none";
+    }
+  }
+
+  // ---------- Dessin 8-bit ----------
+  function rectPlein(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
+
+  function dessinerFour(x, y, w, h, capHaut, B) {
+    rectPlein(x, y, w, h, B.four);
+    ctx.strokeStyle = B.fourFonce; ctx.lineWidth = 4;
+    ctx.strokeRect(x + 2, y, w - 4, h);
+    ctx.strokeStyle = B.fourFonce; ctx.lineWidth = 2;
+    let rangee = 0;
+    for (let yy = y + 18; yy < y + h; yy += 26, rangee++) {
+      ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + w, yy); ctx.stroke();
+      const joint = (rangee % 2) ? x + w / 3 : x + (2 * w) / 3;
+      ctx.beginPath(); ctx.moveTo(joint, yy); ctx.lineTo(joint, Math.min(yy + 26, y + h)); ctx.stroke();
+    }
+    const capY = capHaut ? y + h - 22 : y;
+    rectPlein(x - 5, capY, w + 10, 22, B.bande);
+    ctx.strokeStyle = B.fourFonce; ctx.lineWidth = 4;
+    ctx.strokeRect(x - 5, capY, w + 10, 22);
+  }
+
+  // Ingrédients (style Subway Surfers) : dérivent dans le niveau, à attraper au vol.
+  function updateIngredients() {
+    const cb = recetteCible();
+    if (cb) {
+      const manque = [];
+      const rr = recettePour(cb);
+      if (rr) for (const bb of rr) {
+        const d = bb.besoin - (collecte[bb.ing] || 0);
+        for (let i = 0; i < d; i++) manque.push(bb.ing);
+      }
+      if (manque.length && ingredients.length < 2) {
+        spawnT--;
+        if (spawnT <= 0) {
+          // rare = gratifiant : ~5-7 s de base, jusqu'à ~2,5x plus lent pour la Baguette en or
+          spawnT = (260 + Math.random() * 140) * (1 + cb.pts / 120);
+          const ing = manque[(Math.random() * manque.length) | 0];
+          const jouable = H - FLOOR_H;
+          ingredients.push({ x: W + 24, y: 50 + Math.random() * Math.max(60, jouable - 150), ing, bob: Math.random() * 6.28 });
+        }
+      }
+    }
+    for (let i = ingredients.length - 1; i >= 0; i--) {
+      const it = ingredients[i];
+      it.x -= vitesse; it.bob += 0.12;
+      const dx = it.x - bird.x, dy = it.y - bird.y;
+      const d2 = dx * dx + dy * dy;
+      // aimant doux : frôlé de près (< 70 px), l'ingrédient vient vers le bec
+      if (d2 < 70 * 70 && d2 > 1) {
+        const d = Math.sqrt(d2);
+        it.x -= dx / d * 1.3; it.y -= dy / d * 1.3;
+      }
+      const dx2 = it.x - bird.x, dy2 = it.y - bird.y;
+      if (dx2 * dx2 + dy2 * dy2 < (bird.r + 17) * (bird.r + 17)) {
+        collecte[it.ing] = (collecte[it.ing] || 0) + 1;
+        try {
+          SFX.ramasse();
+          flottants.push({ x: it.x, y: it.y - 18, txt: "+" + ING[it.ing].e, vie: 45 });
+          pepites(it.x, it.y, 5, "#FFF3D6");
+          majRecetteHud(); verifierRecette();
+        } catch (e) {}
+        ingredients.splice(i, 1); continue;
+      }
+      if (it.x < -30) ingredients.splice(i, 1);
+    }
+  }
+  function dessinerIngredients() {
+    if (!ingredients.length) return;
+    ctx.save();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (const it of ingredients) {
+      const y = it.y + Math.sin(it.bob) * 5;
+      ctx.globalAlpha = 0.4;
+      ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.arc(it.x, y, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 3; ctx.strokeStyle = "#2a1a08";
+      ctx.beginPath(); ctx.arc(it.x, y, 15, 0, Math.PI * 2); ctx.stroke();
+      ctx.font = "17px serif";
+      ctx.fillText(ING[it.ing].e, it.x, y + 1);
+    }
+    ctx.restore();
+  }
+  function dessinerSkin() {
+    if (etat === "mort" && painDetruit && !painCorps) return;
+    const s = skinParId(skinId);
+    // le pain noircit à chaque vie perdue (niveau 0 = intact, 2 = presque en poudre)
+    const niv = Math.min(2, Math.max(0, 3 - vies));
+    // si le corps physique existe (chute finale / effritement), on dessine son canvas troué
+    const pc = (etat === "mort" && painCorps) ? painCorps : null;
+    const im = pc ? pc.canvas : (niv > 0 ? skinDegat(s, niv) : getSkinCanvas(s));
+    const br = bird.r / 14;
+    const enChute = (etat === "mort" && (mortChute || (painCorps && painCorps.emiette)));
+    let tilt, px = bird.x, py = bird.y;
+    if (pc) { tilt = pc.angle; px = pc.x; py = pc.y; }
+    else tilt = enChute ? mortAngle : Math.max(-0.3, Math.min(0.45, bird.v * 0.045));
+    // squash & stretch (remplace l'aile : le pain s'écrase/s'étire)
+    const stretch = (enChute || pc) ? 0 : Math.max(-0.12, Math.min(0.14, -bird.v * 0.012));
+    ctx.save();
+    ctx.translate(px, py);
+    if (shakeT > 0) ctx.translate((Math.random() - 0.5) * shakeT * 0.6, (Math.random() - 0.5) * shakeT * 0.6);
+    ctx.rotate(tilt);
+    ctx.scale(1 - stretch * 0.5, 1 + stretch);
+    ctx.imageSmoothingEnabled = false;
+    // clignotement d'invincibilité après une touche
+    if (etat === "jeu" && iframes > 0 && ((frame >> 2) & 1)) ctx.globalAlpha = 0.35;
+    // effritement : le reste devient de plus en plus transparent à la fin
+    if (pc && pc.emiette && pc.total > 0) {
+      const frac = pc.reste / pc.total;
+      if (frac < 0.25) ctx.globalAlpha = Math.max(0, frac / 0.25);
+    }
+    const w = 84 * br, h = w * PXH / PXW;
+    ctx.drawImage(im, -w / 2, -h / 2, w, h);
+    ctx.restore();
+    // halo de braise quand le pain est carbonisé ou en chute enflammée
+    const nivB = Math.min(2, Math.max(0, 3 - vies));
+    if ((nivB > 0 && etat === "jeu") || enChute || lueurBraise > 0) {
+      const intens = enChute ? 0.85 : (lueurBraise > 0 ? Math.min(0.8, lueurBraise / 90) : nivB * 0.22);
+      if (intens > 0.02) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const gr = ctx.createRadialGradient(px, py, 4, px, py, 46 * br + intens * 22);
+        gr.addColorStop(0, "rgba(255,150,40," + (0.5 * intens).toFixed(3) + ")");
+        gr.addColorStop(0.5, "rgba(255,90,20," + (0.22 * intens).toFixed(3) + ")");
+        gr.addColorStop(1, "rgba(255,60,10,0)");
+        ctx.fillStyle = gr;
+        const R = 46 * br + intens * 22;
+        ctx.fillRect(px - R, py - R, R * 2, R * 2);
+        ctx.restore();
+      }
+    }
+  }
+
+  function draw() {
+    const FK = Math.min(1.8, Math.max(0.85, K));
+    const fnt = (s) => "bold " + Math.round(s * FK) + "px 'Press Start 2P', monospace";
+    const fntS = (s) => Math.round(s * FK) + "px 'Press Start 2P', monospace";
+    const B = biomeActuel();
+    const bi = BIOMES.indexOf(B);
+    ctx.fillStyle = B.fond;
+    ctx.fillRect(0, 0, W, H);
+
+    if (bi === 1) {
+      const off = (solX * 0.4) % 90;
+      for (let x = -90; x < W + 90; x += 90) {
+        const xx = Math.round(x - off);
+        const hb = H - FLOOR_H;
+        ctx.fillStyle = "#7FA653"; ctx.fillRect(xx, hb - 26, 3, 26);
+        ctx.fillStyle = "#E8C33D";
+        ctx.fillRect(xx - 3, hb - 36, 4, 4); ctx.fillRect(xx + 2, hb - 31, 4, 4); ctx.fillRect(xx - 3, hb - 26, 4, 4);
+      }
+    } else if (bi === 2) {
+      const zmax = Math.max(80, H - FLOOR_H - 60);
+      for (let i = 0; i < 42; i++) {
+        if (((frame >> 4) + i) % 4 === 0) continue;
+        ctx.fillStyle = "#FFF6E3";
+        ctx.fillRect((i * 173) % W, (i * 97) % zmax, 3, 3);
+      }
+      ctx.fillStyle = "#FFF3C9";
+      ctx.beginPath(); ctx.arc(W - 64, 64, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = B.fond;
+      ctx.beginPath(); ctx.arc(W - 54, 56, 19, 0, Math.PI * 2); ctx.fill();
+    } else if (bi === 3) {
+      const span = W + 300;
+      const off = (solX * 0.25) % span;
+      for (let i = 0; i < 3; i++) {
+        const cx = ((i * span / 3 - off) % span + span) % span - 150;
+        const cy = 60 + i * 46;
+        ctx.fillStyle = "rgba(255,255,255,.9)";
+        ctx.fillRect(cx, cy, 86, 18); ctx.fillRect(cx + 14, cy - 10, 58, 12);
+      }
+      const mx = Math.round(W * 0.82), my = H - FLOOR_H;
+      ctx.fillStyle = B.fourFonce;
+      ctx.fillRect(mx - 14, my - 90, 28, 90);
+      ctx.fillStyle = B.four;
+      ctx.fillRect(mx - 14, my - 90, 28, 10);
+      ctx.save();
+      ctx.translate(mx, my - 100); ctx.rotate(frame * 0.02);
+      ctx.fillStyle = "#FFF6E3";
+      for (let k = 0; k < 4; k++) { ctx.rotate(Math.PI / 2); ctx.fillRect(0, -3, 44, 6); }
+      ctx.restore();
+      ctx.fillStyle = B.fourFonce;
+      ctx.beginPath(); ctx.arc(mx, my - 100, 5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    for (const p of pipes) {
+      if (p.type === "normal") {
+        dessinerFour(p.x, 0, p.w, p.gapY, false, B);
+        dessinerFour(p.x, p.gapY + p.gapH, p.w, H - FLOOR_H - p.gapY - p.gapH, true, B);
+        ctx.fillStyle = "#FFF6E3";
+        ctx.font = fntS(8);
+        ctx.fillText("FOUR", p.x + 12, p.gapY - 12 > 12 ? p.gapY - 12 : 16);
+      } else {
+        rectPlein(p.x, p.hautH, p.w, p.murBas - p.hautH, B.sol);
+        ctx.strokeStyle = B.fourFonce; ctx.lineWidth = 4;
+        ctx.strokeRect(p.x + 2, p.hautH, p.w - 4, p.murBas - p.hautH);
+        ctx.fillStyle = "#4A2E12"; ctx.font = fntS(8);
+        ctx.fillText("QUIZ", p.x + 10, p.hautH + 22);
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = "#1E9E50";
+        ctx.strokeRect(p.x - 2, 2, p.w + 4, p.hautH - 4);
+        ctx.strokeStyle = "#C0392B";
+        ctx.strokeRect(p.x - 2, p.murBas, p.w + 4, (H - FLOOR_H - p.murBas) - 2);
+        ctx.fillStyle = "#1E9E50"; ctx.font = fnt(11);
+        ctx.fillText("A", p.x + 10, 32);
+        ctx.fillStyle = "#C0392B";
+        ctx.fillText("B", p.x + 10, H - FLOOR_H - 14);
+      }
+    }
+
+    rectPlein(0, H - FLOOR_H, W, FLOOR_H, B.sol);
+    const T = 18;
+    const foff = solX % (T * 2);
+    for (let ty = 0; ty < 2; ty++)
+      for (let x = -T * 2; x < W + T; x += T * 2)
+        rectPlein(Math.round(x + foff + (ty ? T : 0)), H - FLOOR_H + ty * T, T, T, B.solFonce);
+    rectPlein(0, H - FLOOR_H, W, 6, B.fourFonce);
+    rectPlein(0, H - FLOOR_H, W, 2, "rgba(255,255,255,0.25)");
+    // grain du sol : taches et cailloux fixes par biome (pas de scintillement)
+    {
+      const hbi = BIOMES.indexOf(B) + 1;
+      const maxY = H - FLOOR_H + FLOOR_H - 6;
+      for (let gx = 6; gx < W; gx += 15) {
+        const hh = ((gx * 2654435761 + hbi * 974711) >>> 0);
+        const gy = H - FLOOR_H + 10 + ((hh >> 6) % Math.max(8, FLOOR_H - 16));
+        if ((hh & 3) === 0 && gy < maxY) { ctx.fillStyle = B.solFonce; ctx.fillRect(gx + (hh >> 4 & 6), gy, 3, 3); }
+        else if ((hh & 7) === 5 && gy < maxY) { ctx.fillStyle = "rgba(255,255,255,0.20)"; ctx.fillRect(gx + (hh >> 9 & 6), gy, 2, 2); }
+        if ((hh & 31) === 17 && gy + 8 < maxY) { ctx.fillStyle = B.fourFonce; ctx.fillRect(gx, gy + 8, 5, 2); }
+      }
+    }
+    // traces de brûlé persistantes (poudre noire incrustée)
+    for (const t of tachesBrulure) {
+      const sy = H - FLOOR_H;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, t.alpha);
+      ctx.fillStyle = "#14100b";
+      ctx.beginPath(); ctx.ellipse(t.x + t.w / 2, sy + 12, t.w / 2, 16, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#2a1f14";
+      ctx.beginPath(); ctx.ellipse(t.x + t.w / 2, sy + 9, t.w / 2 * 0.72, 10, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255,140,30,0.20)";
+      ctx.beginPath(); ctx.ellipse(t.x + t.w / 2, sy + 8, t.w / 2 * 0.4, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    // tas de sable déposé (heightfield) — reste après l'explosion
+    if (sableCols > 0) {
+      const sy = H - FLOOR_H;
+      ctx.save();
+      // lissage pour une vraie dune (pas une palissade)
+      const sm = new Array(sableCols);
+      for (let c = 0; c < sableCols; c++) {
+        let s = 0, n = 0;
+        for (let k = -2; k <= 2; k++) {
+          const cc = c + k;
+          if (cc < 0 || cc >= sableCols) continue;
+          s += sableH[cc] || 0; n++;
+        }
+        sm[c] = s / Math.max(1, n);
+      }
+      // bords adoucis : la dune s'éteint en pente douce (pas de mur vertical)
+      let c0 = 0, c1 = sableCols - 1;
+      while (c0 < sableCols && sm[c0] < 0.5) c0++;
+      while (c1 > c0 && sm[c1] < 0.5) c1--;
+      for (let c = c0; c <= Math.min(c1, c0 + 8); c++) { const d = (c - c0) / 8; sm[c] *= d * d * (3 - 2 * d); }
+      for (let c = Math.max(c0, c1 - 8); c <= c1; c++) { const d = (c1 - c) / 8; sm[c] *= d * d * (3 - 2 * d); }
+      // ombre de contact sous la dune (la pose au sol)
+      if (c1 > c0 + 2) {
+        ctx.save();
+        ctx.globalAlpha = 0.28;
+        ctx.fillStyle = "#000";
+        ctx.beginPath();
+        ctx.ellipse((c0 + c1) / 2 * SABLE_PAS, sy + 5, (c1 - c0) / 2 * SABLE_PAS + 12, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      // corps de la dune
+      ctx.beginPath();
+      ctx.moveTo(-4, sy + 2);
+      for (let c = 0; c < sableCols; c++) {
+        const h = sm[c];
+        if (h < 0.5 && sm[Math.max(0, c - 1)] < 0.5 && sm[Math.min(sableCols - 1, c + 1)] < 0.5) continue;
+        ctx.lineTo(c * SABLE_PAS, sy - Math.max(0, h));
+      }
+      ctx.lineTo(W + 4, sy + 2);
+      ctx.closePath();
+      ctx.fillStyle = sableTeinte ? sableTeinte.base : "#D9A05B";
+      ctx.fill();
+      // face sombre côté droit (relief) + crête claire
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = "rgba(138,90,20,0.45)";
+      ctx.fillRect(0, sy - 12, W, 12);
+      // poudre noire incrustée dans la dune (zones brûlées)
+      for (let c = 0; c < sableCols; c += 2) {
+        const h = sm[c];
+        if (h < 3) continue;
+        const hash = (c * 73856093) ^ ((h | 0) * 19349663);
+        if ((hash & 7) < 2) {
+          ctx.fillStyle = (hash & 3) === 0 ? "#2a1a08" : "#1c1206";
+          const x = c * SABLE_PAS;
+          ctx.fillRect(x, sy - h + ((hash >> 4) & 7), 3 + ((hash >> 7) & 3), 2 + ((hash >> 9) & 2));
+        }
+        // grain lumineux sur la crête
+        if ((hash & 15) === 7) {
+          ctx.fillStyle = "rgba(255,240,200,0.85)";
+          ctx.fillRect(c * SABLE_PAS, sy - h, 2, 1.5);
+        }
+      }
+      ctx.restore();
+      // contour crête
+      ctx.beginPath();
+      let started = false;
+      for (let c = 0; c < sableCols; c++) {
+        const h = sm[c];
+        if (h < 0.6) { started = false; continue; }
+        const x = c * SABLE_PAS, y = sy - h;
+        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = "rgba(255,240,200,0.65)";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+    }
+    // onde de choc (anneaux de poussière)
+    for (const o of ondes) {
+      const a = Math.max(0, o.vie / o.maxVie);
+      ctx.save();
+      ctx.globalAlpha = a * 0.85;
+      ctx.strokeStyle = "#FFF3D6"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.ellipse(o.x, o.y, o.r, o.r * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = a * 0.5;
+      ctx.strokeStyle = "#8A7A60"; ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.ellipse(o.x, o.y + 2, o.r * 0.85, o.r * 0.27, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    dessinerIngredients();
+    dessinerSkin();
+    dessinerMorceaux();
+    // particules par type : sable (carrés durs), poudre (voile sombre), braises (glow), fumée (ronds alpha), flammes (additif)
+    for (const q of particules) {
+      const fade = Math.max(0, Math.min(1, q.vie / (q.vieMax || 50)));
+      if (q.type === "fumee") {
+        ctx.save();
+        // petite bouffée semi-transparente, ne cache plus le sable
+        try { ctx.fillStyle = (q.coul || "rgba(60,45,35,") + (0.22 * fade + 0.04).toFixed(3) + ")"; } catch (e) { ctx.fillStyle = "rgba(60,45,35,0.2)"; }
+        ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(1.5, Math.min(11, (q.taille || 5))), 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if (q.type === "braise") {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = Math.min(1, fade * 1.4);
+        ctx.fillStyle = q.coul;
+        const s = (q.taille || 3) * (0.6 + fade * 0.8) + (Math.sin(frame * 0.6 + q.x) * 0.7);
+        ctx.fillRect(q.x - s / 2, q.y - s / 2, s, s);
+        ctx.fillStyle = "rgba(255,255,230," + (fade * 0.9).toFixed(3) + ")";
+        ctx.fillRect(q.x - s / 4, q.y - s / 4, Math.max(1, s / 2), Math.max(1, s / 2));
+        ctx.restore();
+      } else if (q.type === "flamme") {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.85 * fade;
+        ctx.fillStyle = q.coul;
+        ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(1, (q.taille || 10) * fade), 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,240," + (0.7 * fade).toFixed(3) + ")";
+        ctx.beginPath(); ctx.arc(q.x, q.y - 2, Math.max(1, (q.taille || 10) * fade * 0.45), 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if (q.type === "poudre") {
+        ctx.save();
+        ctx.globalAlpha = 0.14 + 0.42 * fade;
+        ctx.fillStyle = q.coul;
+        const s = Math.max(1.5, (q.taille || 3) * (0.45 + 0.55 * fade));
+        ctx.fillRect(Math.round(q.x - s / 2), Math.round(q.y - s / 2), s, s * 0.85);
+        if (q.trainee) {
+          ctx.globalAlpha = 0.10 * fade;
+          ctx.fillRect(Math.round(q.x - q.vx * 3 - s / 2), Math.round(q.y - q.vy * 3 - s / 2), s, s * 0.6);
+        }
+        ctx.restore();
+      } else if (q.type === "confeti") {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, fade * 1.6 + 0.25);
+        ctx.fillStyle = q.coul;
+        const cs = Math.max(2, Math.round(q.taille || 4));
+        ctx.translate(q.x, q.y);
+        ctx.rotate(Math.sin((q.swing || 0) * 2) * 0.9);
+        ctx.fillRect(-cs / 2, -cs / 4, cs, cs / 2);
+        ctx.fillStyle = "rgba(255,255,255,0.55)";
+        ctx.fillRect(-cs / 2, -cs / 4, cs, 1);
+        ctx.restore();
+      } else if (q.type === "sable") {
+        ctx.fillStyle = q.coul;
+        const s = Math.max(2, Math.round(q.taille || 3));
+        ctx.fillRect(Math.round(q.x), Math.round(q.y), s, s);
+        if (!q.brule && Math.random() < 0.12) { ctx.fillStyle = "rgba(255,245,210,0.8)"; ctx.fillRect(Math.round(q.x), Math.round(q.y), 1, 1); }
+      } else {
+        ctx.globalAlpha = Math.min(1, fade * 1.5 + 0.2);
+        ctx.fillStyle = q.coul;
+        ctx.fillRect(Math.round(q.x), Math.round(q.y), q.taille || 4, q.taille || 4);
+        ctx.globalAlpha = 1;
+      }
+    }
+    // flash d'impact + lueur de braise au sol
+    if (flashMort > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.85, flashMort / 26);
+      const g = ctx.createRadialGradient(bird.x, H - FLOOR_H - 20, 6, bird.x, H - FLOOR_H - 20, 190);
+      g.addColorStop(0, "rgba(255,250,230,0.95)");
+      g.addColorStop(0.35, "rgba(255,190,80,0.65)");
+      g.addColorStop(1, "rgba(255,90,20,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(bird.x - 200, H - FLOOR_H - 210, 400, 230);
+      ctx.restore();
+    }
+    if (lueurBraise > 0 && etat === "mort" && (!painCorps || painCorps.contact)) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = Math.min(0.5, lueurBraise / 160);
+      const g2 = ctx.createRadialGradient(bird.x, H - FLOOR_H - 8, 4, bird.x, H - FLOOR_H - 8, 120);
+      g2.addColorStop(0, "rgba(255,120,25,0.8)");
+      g2.addColorStop(1, "rgba(255,60,10,0)");
+      ctx.fillStyle = g2;
+      ctx.fillRect(bird.x - 130, H - FLOOR_H - 128, 260, 140);
+      ctx.restore();
+    }
+    for (const t of flottants) {
+      ctx.font = fnt(12);
+      ctx.lineWidth = 4; ctx.strokeStyle = "#2a1a08";
+      ctx.strokeText(t.txt, t.x, t.y);
+      ctx.fillStyle = "#fff"; ctx.fillText(t.txt, t.x, t.y);
+    }
+
+    if (bonneReponseFlash > 0) {
+      ctx.fillStyle = "rgba(30,158,80," + (bonneReponseFlash / 140) + ")";
+      ctx.fillRect(0, 0, W, H - FLOOR_H);
+      ctx.fillStyle = "#0E6B32"; ctx.font = fnt(11);
+      ctx.fillText("+2 BONNE REPONSE !", W / 2 - 110 * FK, Math.round(H * 0.13));
+    }
+    if (mauvaisFlash > 0 && etat === "mort") {
+      ctx.fillStyle = "rgba(192,57,43," + (mauvaisFlash / 60) + ")";
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    if (etat === "menu" || etat === "skins") {
+      bird.v = 0;
+      bird.x = Math.round(W * 0.27);
+      bird.y = Math.round(H / 2 + Math.sin(frame / 25) * 12);
+    }
+  }
+
+  function boucle() { update(); draw(); requestAnimationFrame(boucle); }
+  allerMenu();
+  boucle();
+  window.flappyBaguette = {
+    demarrer, voler, allerMenu, togglePause,
+    getEtat: () => etat, getBird: () => ({...bird}),
+    getPipes: () => pipes.map(p => ({...p})),
+    getScore: () => score, getBest: () => best, getSkin: () => skinId, getVies: () => vies,
+    debugHit: (c) => { iframes = 0; perdreVie(c || "TEST"); },
+    getSkins: () => SKINS.map(s => ({ id: s.id, nom: s.nom, pts: s.pts, debloque: skinDebloque(s) })),
+    skinCanvas: (id) => getSkinCanvas(skinParId(id)),
+    statsQuiz: () => ({...quizStats}),
+    getPain: () => (painCorps ? { x: painCorps.x, y: painCorps.y, reste: painCorps.reste, total: painCorps.total, emiette: !!painCorps.emiette, repose: !!painCorps.repose, contact: !!painCorps.contact, noir: painCorps.noir } : null),
+    getMorceaux: () => morceaux.length,
+    getCible: () => { const cb = recetteCible(); return cb ? { id: cb.id, nom: cb.nom, pts: cb.pts, recette: recettePour(cb) } : null; },
+    getRun: () => ({ ...collecte }),
+    getIngredients: () => ingredients.map(i => ({ x: Math.round(i.x), y: Math.round(i.y), ing: i.ing })),
+    getRecettes: () => ({ ...recettesOK }),
+    cuisiner: () => demarrer(),
+    exportSave: () => exporterSave(),
+    checkSave: (code) => decoderSave(code),
+    debugBest: (v) => { best = v; try { localStorage.setItem("flappyBaguetteBest", String(v)); } catch (e) {} bestEl.textContent = best; majMenu(); return best; },
+    debugRecette: () => { const cb = recetteCible(); if (!cb) return null; const r = recettePour(cb); for (const b of r) collecte[b.ing] = b.besoin; verifierRecette(); return cb.id; },
+    getChunks: () => morceaux.map(m => ({ y: Math.round(m.y), vy: +m.vy.toFixed(2), vx: +m.vx.toFixed(2), va: +m.va.toFixed(3), still: m.still, bounces: m.bounces, crumble: !!m.crumble, reste: m.reste, age: m.age || 0 }))
+  };
+}
+</script>
+
+
